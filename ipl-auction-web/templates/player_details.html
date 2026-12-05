@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ player_name }} - IPL Profile</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700;800&family=Oswald:wght@500;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='skill_bars.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='player_details.css') }}">
+</head>
+<body class="broadcast-theme player-page-theme{% if not enable_what_if_adjuster|default(false) %} thesis-presentation{% endif %}">
+
+    <div class="overlay scrollable-overlay pp-broadcast-bg">
+        <div class="dashboard-wrapper">
+            
+            <!-- Navbar -->
+            <nav class="dash-nav">
+                <a href="/" class="back-btn"><i class="fa-solid fa-arrow-left"></i> New Search</a>
+                <div class="logo-small">IPL Auctioneer{% if player_pool == '2026' %} · 2026{% endif %}</div>
+            </nav>
+
+            {% if auction_2026 %}
+            <section class="pp-2026-auction-banner" aria-label="IPL 2026 mega auction player">
+                <div class="pp-2026-auction-banner__head">
+                    <i class="fa-solid fa-gavel"></i>
+                    <strong>IPL 2026 mega auction</strong>
+                    <span class="pp-2026-set-pill">Set {{ auction_2026.set_code }}</span>
+                    {% if auction_2026.has_ipl_stats %}
+                    <span class="pp-2026-ml-pill pp-2026-ml-pill--ready"><i class="fa-solid fa-microchip"></i> ML ready</span>
+                    {% else %}
+                    <span class="pp-2026-ml-pill pp-2026-ml-pill--nodata"><i class="fa-solid fa-database"></i> No data</span>
+                    {% endif %}
+                </div>
+                <div class="pp-2026-auction-banner__grid">
+                    <span><i class="fa-solid fa-user-tag"></i> Role: <strong>{{ display_role }}</strong></span>
+                    <span><i class="fa-solid fa-hand"></i> Bat: <strong>{{ auction_2026.bat_hand }}</strong></span>
+                    {% if auction_2026.bowl_style %}
+                    <span><i class="fa-solid fa-baseball"></i> Bowl: <strong>{{ auction_2026.bowl_style }}</strong></span>
+                    {% endif %}
+                    <span><i class="fa-solid fa-earth-asia"></i> {{ auction_2026.country }}</span>
+                    {% if auction_2026.cap_status %}
+                    <span><i class="fa-solid fa-certificate"></i> {{ auction_2026.cap_status }}</span>
+                    {% endif %}
+                    {% if auction_2026.base_cr %}
+                    <span><i class="fa-solid fa-tag"></i> Base: <strong>₹{{ "%.2f"|format(auction_2026.base_cr) }} Cr</strong></span>
+                    {% endif %}
+                    {% if auction_2026.has_ipl_stats %}
+                    <span><i class="fa-solid fa-chart-line"></i> Cricsheet: <strong>{{ auction_2026.cricsheet_matches }}</strong> IPL matches</span>
+                    {% endif %}
+                </div>
+                {% if auction_2026.has_ipl_stats %}
+                <p class="pp-2026-auction-banner__note">Fair-value prediction below uses verified Cricsheet IPL career statistics.</p>
+                {% else %}
+                <p class="pp-2026-auction-banner__note">No IPL ball-by-ball record in Cricsheet — ML performance prediction is not shown.</p>
+                {% endif %}
+            </section>
+            {% endif %}
+
+            {% set prediction_cr = ml_preview_cr %}
+            {% set prediction_meta = preview_meta %}
+            {% include 'partials/player_predict_card.html' %}
+
+            <div class="meta-info meta-info--predict-extra">
+                {% if ollama_status.model_available %}
+                <span class="ollama-ready" title="{{ ollama_status.message }}"><i class="fa-solid fa-robot"></i> Ollama backup ready</span>
+                {% else %}
+                <span class="ollama-off" title="{{ ollama_status.message }}"><i class="fa-solid fa-robot"></i> Ollama offline (ML only)</span>
+                {% endif %}
+                <a href="{{ espn_link }}" target="_blank" class="espn-btn">
+                    <i class="fa-solid fa-up-right-from-square"></i> ESPNcricinfo Profile
+                </a>
+            </div>
+
+            <div class="dashboard-grid">
+                
+                {% if enable_what_if_adjuster|default(false) %}
+                <!-- Left: Stats Form (what-if mode only) -->
+                <div class="card form-card">
+                    <div class="card-header">
+                        <i class="fa-solid fa-sliders"></i>
+                        <h3>Performance Adjuster</h3>
+                    </div>
+                    <p class="comp-hint" style="margin: -0.5rem 0 1rem;">Edit stats to test what-if. <strong>Predict</strong> runs ML + thesis data; if Ollama is running locally, it blends ~22% for a realistic market check.</p>
+                    <form method="POST">
+                        <!-- Hidden Fields for Model -->
+                        <input type="hidden" name="estimated_age" value="{{ data.estimated_age }}">
+                        <input type="hidden" name="years_inactive" value="{{ data.years_inactive }}">
+                        <input type="hidden" name="consistency" value="{{ data.consistency }}">
+                        <input type="hidden" name="catches" value="{{ data.catches }}">
+
+                        <div class="input-group">
+                            <label>Value index (read-only)</label>
+                            <input type="text" value="{{ value_index }}/100 — player profile metrics" disabled>
+                        </div>
+                        <div class="input-group">
+                            <label>Matches</label>
+                            <input type="number" name="matches" value="{{ data.matches }}" required>
+                        </div>
+                        <div class="input-group-row">
+                            <div class="input-group">
+                                <label>Runs</label>
+                                <input type="number" name="runs" value="{{ data.runs }}" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Wickets</label>
+                                <input type="number" name="wickets" value="{{ data.wickets }}" required>
+                            </div>
+                        </div>
+                        <div class="input-group-row">
+                            <div class="input-group">
+                                <label>Strike Rate</label>
+                                <input type="number" step="0.01" name="strike_rate" value="{{ data.strike_rate }}" required>
+                            </div>
+                            <div class="input-group">
+                                <label>Economy</label>
+                                <input type="number" step="0.01" name="economy" value="{{ data.economy }}" required>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label>Recent Runs (3Y)</label>
+                            <input type="number" name="recent_runs" value="{{ data.recent_runs }}" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Recent Wickets (3Y)</label>
+                            <input type="number" name="recent_wickets" value="{{ data.recent_wickets }}" required>
+                        </div>
+                        <div class="input-group">
+                            <label>Base Price (INR)</label>
+                            <input type="number" name="base_price" value="{{ data.base_price }}" required>
+                        </div>
+                        
+                        <button type="submit" class="predict-btn">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Predict value
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+
+                <!-- Middle: Visuals -->
+                <div class="card visual-card">
+                    <div class="card-header">
+                        <i class="fa-solid fa-chart-simple"></i>
+                        <h3>Performance Metrics</h3>
+                    </div>
+                    <div class="skill-bars">
+                        {% for label, value in radar_data.items() %}
+                        <div class="skill-row">
+                            <div class="skill-label">{{ label }}</div>
+                            <div class="skill-track">
+                                <div class="skill-fill {% if value > 80 %}high{% elif value > 50 %}med{% else %}low{% endif %}" style="width: {{ value }}%;"></div>
+                            </div>
+                            <div class="skill-value">{{ value }}%</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="season-stats-mini">
+                        <h4>Last 3 Seasons</h4>
+                        <div class="mini-table {% if archetype == 'batter' %}mini-cols-3{% else %}mini-cols-4{% endif %}">
+                            <div class="mini-row mini-header">
+                                <span>Year</span>
+                                {% if archetype == 'bowler' %}
+                                <span>Balls</span>
+                                <span>Wkts</span>
+                                <span>Econ</span>
+                                {% elif archetype == 'allrounder' %}
+                                <span>Runs</span>
+                                <span>Wkts</span>
+                                <span>Econ</span>
+                                {% else %}
+                                <span>Runs</span>
+                                <span>SR</span>
+                                {% endif %}
+                            </div>
+                            {% for season in season_stats[:3] %}
+                            <div class="mini-row">
+                                <span>{{ season.year }}</span>
+                                {% if archetype == 'bowler' %}
+                                <span>{{ season.balls_bowled or 0 }}</span>
+                                <span>{{ season.wickets }}</span>
+                                <span>{% if season.economy %}{{ "%.1f"|format(season.economy) }}{% else %}—{% endif %}</span>
+                                {% elif archetype == 'allrounder' %}
+                                <span>{{ season.runs_scored }} R</span>
+                                <span>{{ season.wickets }} W</span>
+                                <span>{% if season.economy %}{{ "%.1f"|format(season.economy) }}{% else %}—{% endif %}</span>
+                                {% else %}
+                                <span>{{ season.runs_scored }} R</span>
+                                <span>{% if season.strike_rate %}{{ "%.0f"|format(season.strike_rate) }}{% else %}—{% endif %}</span>
+                                {% endif %}
+                            </div>
+                            {% else %}
+                            <div class="mini-row mini-empty">No season breakdown available.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Prediction & Comparables -->
+                <div class="right-col">
+                    <!-- Prediction -->
+                    {% if prediction %}
+                    <div class="card prediction-card">
+                        <div class="pred-label">Predicted fair value</div>
+                        {% if prediction_meta and prediction_meta.get('confidence_pct') is not none %}
+                        <div class="pred-confidence pred-confidence--{{ (prediction_meta.get('confidence_label') or 'medium')|lower }}">
+                            <span class="pred-confidence-label">Valuation confidence</span>
+                            <span class="pred-confidence-value">{{ prediction_meta.get('confidence_label', 'Medium') }} · {{ prediction_meta.get('confidence_pct') }}%</span>
+                        </div>
+                        {% endif %}
+                        <div class="pred-main">
+                            <span class="currency">₹</span>
+                            <span class="value">{{ "%.2f"|format(prices.INR_CR if prices.INR_CR is defined else prediction) }}</span>
+                            <span class="unit">Cr</span>
+                        </div>
+                        <div class="pred-sub">
+                            <div>≈ ${{ "{:,.0f}".format(prices.USD) }}</div>
+                            <div>≈ €{{ "{:,.0f}".format(prices.EUR) }}</div>
+                        </div>
+                        {% if prediction_meta and prediction_meta.get('blend') %}
+                        <p class="pred-summary">{{ prediction_meta.get('blend') }}</p>
+                        {% endif %}
+                        {% if prediction_meta %}
+                        <details class="pred-technical">
+                            <summary>How this estimate was built</summary>
+                            <div class="pred-breakdown">
+                                {% if prediction_meta.get('raw_ml_cr') is not none %}
+                                <div>Core model output: ₹{{ "%.2f"|format(prediction_meta.get('raw_ml_cr')) }} Cr</div>
+                                {% endif %}
+                                {% if prediction_meta.get('similar_anchor_cr') %}
+                                <div>Comparable players anchor: ₹{{ "%.2f"|format(prediction_meta.get('similar_anchor_cr')) }} Cr</div>
+                                {% endif %}
+                                {% if prediction_meta.get('previous_sale_cr') %}
+                                <div>Previous IPL auction: ₹{{ "%.2f"|format(prediction_meta.get('previous_sale_cr')) }} Cr</div>
+                                {% endif %}
+                                {% if prediction_meta.get('final_cr') is not none %}
+                                <div>Final blended estimate: ₹{{ "%.2f"|format(prediction_meta.get('final_cr')) }} Cr</div>
+                                {% endif %}
+                                {% if prediction_meta.get('ollama_cr') is not none %}
+                                <div><i class="fa-solid fa-robot"></i> AI realism check: ₹{{ "%.2f"|format(prediction_meta.get('ollama_cr')) }} Cr
+                                    {% if prediction_meta.get('ollama_used') %} (included in blend){% endif %}
+                                </div>
+                                {% endif %}
+                                {% if prediction_meta.get('ollama_reason') %}
+                                <div class="pred-ollama-reason">{{ prediction_meta.get('ollama_reason') }}</div>
+                                {% endif %}
+                                {% if prediction_meta.get('ollama_skipped') %}
+                                <div class="pred-ollama-muted">{{ prediction_meta.get('ollama_skipped') }}</div>
+                                {% endif %}
+                                {% if prediction_meta.get('ollama_error') %}
+                                <div class="pred-ollama-muted">{{ prediction_meta.get('ollama_error') }}</div>
+                                {% endif %}
+                            </div>
+                        </details>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Comparables -->
+                    <div class="card comparables-card">
+                        <div class="card-header">
+                            <i class="fa-solid fa-users-viewfinder"></i>
+                            <h3>Market Comparables</h3>
+                        </div>
+                        <div class="comp-list">
+                            {% for sim in similar_players %}
+                            <div class="comp-item">
+                                <div class="comp-details">
+                                    <div class="comp-name">{{ sim.name }}</div>
+                                    <div class="comp-stats">{{ sim.stat_line }}</div>
+                                    <div class="comp-match">Similarity score: {{ sim.match_pct }}%</div>
+                                    <span class="comp-arch">{{ sim.archetype }}</span>
+                                </div>
+                                <div class="comp-price">
+                                    <div class="amt">₹{{ "%.2f"|format(sim.sold_price_cr) }}</div>
+                                    <div class="lbl">Cr (sold)</div>
+                                </div>
+                            </div>
+                            {% else %}
+                            <p class="comp-empty">No comparable auction sales in dataset for this role.</p>
+                            {% endfor %}
+                        </div>
+                        <p class="comp-hint">
+                            Same-role players with similar IPL performance (matches, runs or wickets, and recent three-season form).
+                            Sold prices from <strong>historical auction records</strong>.
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+            
+            <!-- Season History Table -->
+            <div class="season-history card">
+                <div class="card-header">
+                    <i class="fa-solid fa-calendar-days"></i>
+                    <h3>Full Career Timeline</h3>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Year</th>
+                                <th>Mat</th>
+                                {% if archetype != 'bowler' %}
+                                <th>Runs</th>
+                                <th>S.R.</th>
+                                {% endif %}
+                                {% if archetype != 'batter' %}
+                                <th>Balls</th>
+                                <th>Wkts</th>
+                                <th>Econ</th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for season in season_stats %}
+                            <tr>
+                                <td>{{ season.year }}</td>
+                                <td>{{ season.matches_played }}</td>
+                                {% if archetype != 'bowler' %}
+                                <td>{{ season.runs_scored }}</td>
+                                <td>{% if season.strike_rate %}{{ season.strike_rate }}{% else %}—{% endif %}</td>
+                                {% endif %}
+                                {% if archetype != 'batter' %}
+                                <td>{{ season.balls_bowled or 0 }}</td>
+                                <td>{{ season.wickets }}</td>
+                                <td>{% if season.economy %}{{ season.economy }}{% else %}—{% endif %}</td>
+                                {% endif %}
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</body>
+</html>

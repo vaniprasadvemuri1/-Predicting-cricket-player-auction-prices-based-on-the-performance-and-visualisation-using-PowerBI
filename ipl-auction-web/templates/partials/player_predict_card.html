@@ -1,0 +1,314 @@
+{# Shared predictor + auction player presentation #}
+{% set _name = player_name or p.name %}
+{% set _img = image_url or p.image_url %}
+{% set _fallbacks = image_fallbacks if image_fallbacks is defined else (p.image_fallbacks if p is defined else []) %}
+{% set _initials = image_initials or p.image_initials %}
+{% set _status = status or p.status or 'Active' %}
+{% set _role = display_role or p.display_role or p.role %}
+{% set _arch = archetype or p.archetype %}
+{% set _ds = display_stats or p.display_stats %}
+{% set _data = data if data is defined else (p.stats if p is defined else {}) %}
+{% set _teams = teams_played if teams_played is defined else (p.teams_played if p is defined else []) %}
+{% set _pred_cr = prediction_cr if prediction_cr is defined else (p.prediction_cr if p is defined else p.predicted_price) %}
+{% set _pred_meta = prediction_meta if prediction_meta is defined else (p.prediction_meta if p is defined else {}) %}
+{% set _prev_cr = previous_market_cr if previous_market_cr is defined else (p.previous_market_cr if p is defined else p.previous_market_price) %}
+{% set _base_cr = base_price_cr if base_price_cr is defined else (p.base_price if p is defined else none) %}
+{% set _ml_cards = ml_feature_cards if ml_feature_cards is defined else (p.ml_feature_cards if p is defined else []) %}
+{% set _report = report if report is defined else (p.report if p is defined else none) %}
+{% set _stats_src = stats_source or (p.stats_source if p is defined else '') %}
+{% set _sources = data_sources if data_sources is defined else (p.data_sources if p is defined else []) %}
+{% set _vi = value_index if value_index is defined else (p.value_index if p is defined else _ds.value_index) %}
+{% set _seasons = seasons_est if seasons_est is defined else (p.seasons_est if p is defined else _ds.seasons_est) %}
+{% set _bat_sc = bat_score|default(none, true) if bat_score is defined else (p.bat_score|default(none, true) if p is defined else none) %}
+{% set _bowl_sc = bowl_score|default(none, true) if bowl_score is defined else (p.bowl_score|default(none, true) if p is defined else none) %}
+{% set _arena = arena_mode|default(false) %}
+
+<div class="arena-player-profile{% if _arena %} arena-player-profile--compact{% endif %}">
+    <div class="profile-header">
+        <div class="ph-img">
+            <img id="{% if _arena %}player-photo{% else %}{% endif %}"
+                 src="{{ _img }}"
+                 alt="{{ _name }}"
+                 referrerpolicy="no-referrer"
+                 data-fallbacks="{{ _fallbacks|join('|') if _fallbacks else '' }}"
+                 data-initials="{{ _initials }}"
+                 {% if _arena %}
+                 onload="resetPlayerPhotoDisplay(this)"
+                 onerror="handlePlayerImageError(this)"
+                 {% else %}
+                 onerror="if(this.dataset.fallbacks){var p=this.dataset.fallbacks.split('|').filter(Boolean);if(p.length){this.src=p.shift();this.dataset.fallbacks=p.join('|');return;}this.style.display='none';var el=this.nextElementSibling;if(el)el.hidden=false;this.onerror=null;}"
+                 {% endif %}>
+            <div class="ph-img-fallback" id="{% if _arena %}player-photo-fallback{% endif %}" {% if _img and not _arena %}hidden{% endif %}>{{ _initials }}</div>
+        </div>
+        <div class="ph-info">
+            <div class="title-row">
+                <h1 class="player-title">{{ _name }}</h1>
+                <span class="status-badge {{ _status|lower }}">{{ _status }}</span>
+                <span class="role-badge">{{ _role }}</span>
+                <span class="archetype-badge">{{ _arch|replace('_', ' ') }}</span>
+            </div>
+            <div class="meta-info">
+                <span><i class="fa-solid fa-history"></i> Inactive: {{ _data.years_inactive|default(0) }} Yrs</span>
+                <span><i class="fa-solid fa-calendar-check"></i> ~{{ _seasons }} IPL seasons</span>
+                <span><i class="fa-solid fa-chart-line"></i> Value index: {{ _vi }}/100</span>
+                {% if _bat_sc is not none and _bowl_sc is not none and ((_bat_sc|default(0)) > 0 or (_bowl_sc|default(0)) > 0) %}
+                <span><i class="fa-solid fa-baseball-bat-ball"></i> Bat {{ _bat_sc }} · Bowl {{ _bowl_sc }}</span>
+                {% endif %}
+                {% if _prev_cr and _prev_cr > 0 and not (auction_2026 is defined and auction_2026) %}
+                <span><i class="fa-solid fa-gavel"></i> Last auction: ₹{{ "%.2f"|format(_prev_cr) }} Cr</span>
+                {% endif %}
+                {% if _base_cr is not none %}
+                <span><i class="fa-solid fa-tag"></i> Base: ₹{{ "%.2f"|format(_base_cr) }} Cr</span>
+                {% endif %}
+            </div>
+            {% if _teams %}
+            <div class="team-badges">
+                {% for team in _teams[:6] %}
+                <span class="badge">{{ team }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <section class="pp-stats-strip" aria-label="Canonical IPL statistics">
+        {% if auction_2026 is defined and auction_2026 and not auction_2026.has_ipl_stats %}
+        <div class="pp-stats-source">
+            <i class="fa-solid fa-circle-info"></i>
+            No Cricsheet IPL career data — role and hand from 2026 auction sheet
+        </div>
+        <div class="pp-stat-cell">
+            <span class="lbl">Auction set</span>
+            <span class="val">{{ auction_2026.set_code }}</span>
+        </div>
+        <div class="pp-stat-cell">
+            <span class="lbl">Auction role</span>
+            <span class="val">{{ auction_2026.auction_role }}</span>
+        </div>
+        <div class="pp-stat-cell">
+            <span class="lbl">Batting hand</span>
+            <span class="val">{{ auction_2026.bat_hand }}</span>
+        </div>
+        {% if auction_2026.bowl_style %}
+        <div class="pp-stat-cell">
+            <span class="lbl">Bowling style</span>
+            <span class="val">{{ auction_2026.bowl_style }}</span>
+        </div>
+        {% endif %}
+        <div class="pp-stat-cell">
+            <span class="lbl">Country</span>
+            <span class="val">{{ auction_2026.country }}</span>
+        </div>
+        {% else %}
+        <div class="pp-stats-source">
+            <i class="fa-solid fa-chart-line"></i>
+            Key statistics used for valuation
+        </div>
+        <div class="pp-stat-cell">
+            <span class="lbl">{% if _ds.ipl_matches %}IPL matches{% else %}IPL career{% endif %}</span>
+            <span class="val">{% if _ds.ipl_matches %}{{ _ds.ipl_matches }}{% else %}~{{ _ds.seasons_est }} seasons{% endif %}</span>
+        </div>
+        {% if _arch == 'bowler' %}
+        <div class="pp-stat-cell">
+            <span class="lbl">Wickets</span>
+            <span class="val">{{ _ds.wickets }}</span>
+        </div>
+        <div class="pp-stat-cell">
+            <span class="lbl">Economy</span>
+            <span class="val">{{ _ds.economy }}</span>
+        </div>
+        {% elif _arch == 'batter' %}
+        <div class="pp-stat-cell">
+            <span class="lbl">Runs</span>
+            <span class="val">{{ _ds.runs }}</span>
+        </div>
+        <div class="pp-stat-cell">
+            <span class="lbl">Strike rate</span>
+            <span class="val">{{ _ds.strike_rate }}</span>
+        </div>
+        {% else %}
+        <div class="pp-stat-cell">
+            <span class="lbl">Runs</span>
+            <span class="val">{{ _ds.runs }}</span>
+        </div>
+        <div class="pp-stat-cell">
+            <span class="lbl">Wickets</span>
+            <span class="val">{{ _ds.wickets }}</span>
+        </div>
+        <div class="pp-stat-cell">
+            <span class="lbl">SR / Econ</span>
+            <span class="val">{{ _ds.strike_rate }} / {{ _ds.economy }}</span>
+        </div>
+        {% endif %}
+        <div class="pp-stat-cell pp-stat-highlight">
+            <span class="lbl">Recent (3 seasons)</span>
+            <span class="val">{{ _ds.recent_runs }} runs{% if _ds.recent_wickets > 0 %} · {{ _ds.recent_wickets }} wkts{% endif %}</span>
+        </div>
+        <div class="pp-stat-cell">
+            <span class="lbl">Value index</span>
+            <span class="val">{{ _ds.value_index }}/100</span>
+        </div>
+        {% endif %}
+    </section>
+
+    {% if _pred_cr %}
+    <div class="card prediction-card arena-prediction-card">
+        <div class="pred-label">Predicted fair value</div>
+        {% if _pred_meta and _pred_meta.get('confidence_pct') is not none %}
+        <div class="pred-confidence pred-confidence--{{ (_pred_meta.get('confidence_label') or 'medium')|lower }}">
+            <span class="pred-confidence-label">Valuation confidence</span>
+            <span class="pred-confidence-value">{{ _pred_meta.get('confidence_label', 'Medium') }} · {{ _pred_meta.get('confidence_pct') }}%</span>
+        </div>
+        {% endif %}
+        <div class="pred-main">
+            <span class="currency">₹</span>
+            <span class="value">{{ "%.2f"|format(_pred_cr) }}</span>
+            <span class="unit">Cr</span>
+        </div>
+        {% if _pred_meta and _pred_meta.get('blend') %}
+        <p class="pred-summary">{{ _pred_meta.get('blend') }}</p>
+        {% endif %}
+        {% if _pred_meta %}
+        <details class="pred-technical">
+            <summary>How this estimate was built</summary>
+            <div class="pred-breakdown">
+                {% if _pred_meta.get('raw_ml_cr') is not none %}
+                <div>Core model output: ₹{{ "%.2f"|format(_pred_meta.get('raw_ml_cr')) }} Cr</div>
+                {% endif %}
+                {% if _pred_meta.get('similar_anchor_cr') %}
+                <div>Comparable players anchor: ₹{{ "%.2f"|format(_pred_meta.get('similar_anchor_cr')) }} Cr</div>
+                {% endif %}
+                {% if _pred_meta.get('previous_sale_cr') %}
+                <div>Previous IPL auction: ₹{{ "%.2f"|format(_pred_meta.get('previous_sale_cr')) }} Cr</div>
+                {% endif %}
+                {% if _pred_meta.get('final_cr') is not none %}
+                <div>Final blended estimate: ₹{{ "%.2f"|format(_pred_meta.get('final_cr')) }} Cr</div>
+                {% endif %}
+                {% if _pred_meta.get('ollama_cr') is not none %}
+                <div><i class="fa-solid fa-robot"></i> AI realism check: ₹{{ "%.2f"|format(_pred_meta.get('ollama_cr')) }} Cr
+                    {% if _pred_meta.get('ollama_used') %} (included in blend){% endif %}
+                </div>
+                {% endif %}
+                {% if _pred_meta.get('ollama_reason') %}
+                <div class="pred-ollama-reason">{{ _pred_meta.get('ollama_reason') }}</div>
+                {% endif %}
+                {% if _pred_meta.get('ollama_skipped') %}
+                <div class="pred-ollama-muted">{{ _pred_meta.get('ollama_skipped') }}</div>
+                {% endif %}
+                {% if _pred_meta.get('ollama_error') %}
+                <div class="pred-ollama-muted">{{ _pred_meta.get('ollama_error') }}</div>
+                {% endif %}
+            </div>
+        </details>
+        {% endif %}
+    </div>
+    {% elif auction_2026 is defined and auction_2026 and not auction_2026.prediction_eligible %}
+    <div class="card prediction-card prediction-card--unavailable arena-prediction-card">
+        <div class="pred-label">Performance prediction</div>
+        <p class="pred-unavailable">
+            <i class="fa-solid fa-circle-info"></i>
+            No data — this player has no verified IPL ball-by-ball statistics in Cricsheet.
+            ML fair-value prediction requires IPL match history.
+        </p>
+    </div>
+    {% endif %}
+
+    <section class="pp-thesis-panel card" aria-label="Valuation inputs">
+        <div class="card-header">
+            <i class="fa-solid fa-database"></i>
+            <h3>Valuation inputs</h3>
+        </div>
+        <div class="pp-ml-grid">
+            {% for card in _ml_cards %}
+            <article class="pp-ml-card">
+                <span class="lbl">{{ card.label }}</span>
+                <span class="val">{{ card.value }}</span>
+                {% if card.hint %}<span class="hint">{{ card.hint }}</span>{% endif %}
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+
+    {% if _arena and p.ml_insights %}
+    <section class="pp-thesis-panel card arena-live-ml" id="ml-console">
+        <div class="card-header">
+            <i class="fa-solid fa-microchip"></i>
+            <h3>Live auction ML</h3>
+        </div>
+        <div class="pp-ml-grid">
+            <article class="pp-ml-card"><span class="lbl">Win Probability</span><span class="val" id="ml-win-prob">{{ p.ml_insights.win_probability }}%</span></article>
+            <article class="pp-ml-card"><span class="lbl">Suggested Bid</span><span class="val" id="ml-bid-band">₹{{ p.ml_insights.suggested_bid_low }}-{{ p.ml_insights.suggested_bid_high }} Cr</span></article>
+            <article class="pp-ml-card"><span class="lbl">Overpay Line</span><span class="val" id="ml-overpay">₹{{ p.ml_insights.overpay_threshold }} Cr</span></article>
+            <article class="pp-ml-card"><span class="lbl">Role Scarcity</span><span class="val" id="ml-scarcity">{{ p.ml_insights.role_scarcity_index }}</span></article>
+            <article class="pp-ml-card"><span class="lbl">Purse Pressure</span><span class="val" id="ml-purse">{{ p.ml_insights.purse_pressure_score }}</span></article>
+            <article class="pp-ml-card"><span class="lbl">Roster Fit</span><span class="val" id="ml-fit">{{ p.ml_insights.roster_fit_score }}</span></article>
+            <article class="pp-ml-card"><span class="lbl">Replacement Cost</span><span class="val" id="ml-replacement">₹{{ p.ml_insights.replacement_cost_forecast }} Cr</span></article>
+            <article class="pp-ml-card"><span class="lbl">Performance Index</span><span class="val" id="ml-perf">{{ p.ml_insights.performance_index }}</span></article>
+            <article class="pp-ml-card"><span class="lbl">Recommendation</span><span class="val" id="ml-reco">{{ p.ml_insights.recommendation }}</span></article>
+        </div>
+        <div class="ml-reasons" id="ml-reasons">
+            {% if p.ml_insights.reason_codes %}
+            {{ p.ml_insights.reason_codes|join(' | ') }}
+            {% else %}
+            ML signals initializing.
+            {% endif %}
+        </div>
+        <div class="ml-overpay-warning" id="ml-overpay-warning" style="display:none;">
+            Overpay Alert: current bid is above ML overpay line.
+        </div>
+    </section>
+    {% endif %}
+
+    {% if _report %}
+    <div class="player-bio-card{% if _arena %} arena-bio-card{% endif %}">
+        <div class="bio-header">
+            <i class="fa-solid fa-file-contract"></i> Analyst summary
+        </div>
+        <div class="bio-content" id="ai-insight-text">
+            {{ _report.bio | safe }}
+        </div>
+        {% if _arena %}
+        <div class="ai-buttons arena-ai-buttons">
+            <button onclick="askAI()" class="ask-ai-btn" id="ask-ai-btn">
+                <i id="ai-btn-icon" class="fa-solid fa-robot"></i> Detailed Analysis
+            </button>
+            <button onclick="getStrategy()" class="strategy-btn" id="strategy-btn">
+                <i class="fa-solid fa-chess-knight"></i> Get Strategy
+            </button>
+        </div>
+        <div id="strategy-content" class="scout-strategy-panel" style="display:none;"></div>
+        {% endif %}
+        {% if not _arena %}
+        <div class="swot-grid">
+            <div class="swot-box s">
+                <h4><i class="fa-solid fa-bolt"></i> Strengths</h4>
+                <ul>{% for s in _report.swot.s %}<li>{{ s }}</li>{% endfor %}</ul>
+            </div>
+            <div class="swot-box w">
+                <h4><i class="fa-solid fa-triangle-exclamation"></i> Weaknesses</h4>
+                <ul>{% for w in _report.swot.w %}<li>{{ w }}</li>{% endfor %}</ul>
+            </div>
+            <div class="swot-box o">
+                <h4><i class="fa-solid fa-arrow-trend-up"></i> Opportunities</h4>
+                <ul>{% for o in _report.swot.o %}<li>{{ o }}</li>{% endfor %}</ul>
+            </div>
+            <div class="swot-box t">
+                <h4><i class="fa-solid fa-shield-virus"></i> Threats</h4>
+                <ul>{% for t in _report.swot.t %}<li>{{ t }}</li>{% endfor %}</ul>
+            </div>
+        </div>
+        {% elif show_swot_in_arena|default(true) %}
+        <div class="swot-grid swot-grid--compact">
+            <div class="swot-box s">
+                <h4><i class="fa-solid fa-bolt"></i> Strengths</h4>
+                <ul>{% for s in _report.swot.s %}<li>{{ s }}</li>{% endfor %}</ul>
+            </div>
+            <div class="swot-box w">
+                <h4><i class="fa-solid fa-triangle-exclamation"></i> Weaknesses</h4>
+                <ul>{% for w in _report.swot.w %}<li>{{ w }}</li>{% endfor %}</ul>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>

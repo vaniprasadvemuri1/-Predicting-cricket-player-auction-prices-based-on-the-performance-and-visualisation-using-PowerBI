@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Join {{ code }} | IPL Auction</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="broadcast-theme multi-join-body">
+    <div class="multi-join-shell">
+        {% if error %}
+        <div class="multi-error-banner"><i class="fa-solid fa-circle-exclamation"></i> {{ error }}</div>
+        {% endif %}
+
+        {% if room and not error %}
+        <header class="multi-join-hero">
+            <p class="multi-step-label">You're almost in</p>
+            <h1>Join auction</h1>
+            <p class="room-code-pill">Room <strong>{{ code }}</strong></p>
+        </header>
+
+        <form id="join-form" action="{{ url_for('multiplayer.multi_join') }}" method="POST" class="multi-join-form-v2">
+            <input type="hidden" name="code" value="{{ code }}">
+            <input type="hidden" name="team" id="team-input" value="">
+            <input type="hidden" name="quick" id="quick-input" value="0">
+
+            {% if not finish_team_only %}
+            <div class="multi-field-block">
+                <label for="display_name"><span class="step-num">1</span> Your name</label>
+                <input type="text" id="display_name" name="display_name"
+                       value="{{ suggested_name }}" required maxlength="40" autocomplete="nickname">
+            </div>
+            {% else %}
+            <input type="hidden" name="display_name" value="{{ suggested_name }}">
+            <p class="multi-welcome-back">Welcome back, <strong>{{ suggested_name }}</strong> — pick your team:</p>
+            {% endif %}
+
+            <div class="multi-field-block">
+                <label><span class="step-num">{% if finish_team_only %}1{% else %}2{% endif %}</span> Tap your franchise</label>
+                <div class="team-grid multi-join-teams" id="team-grid">
+                    {% for team in ipl_teams %}
+                    <button type="button" class="team-pick-btn {% if team.code in taken_teams %}is-taken{% endif %}"
+                            data-team="{{ team.code }}" {% if team.code in taken_teams %}disabled{% endif %}>
+                        <img src="{{ team.logo }}" alt="{{ team.code }}" loading="lazy"
+                             data-fallback="{{ team.fallback }}"
+                             onerror="if(this.dataset.fallback){this.src=this.dataset.fallback}">
+                        <span>{{ team.code }}</span>
+                        {% if team.code in taken_teams %}<em>Taken</em>{% endif %}
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <button type="submit" id="enter-btn" class="start-btn multi-enter-btn" disabled>
+                <i class="fa-solid fa-cricket-bat-ball"></i> Enter auction
+            </button>
+
+            <button type="button" id="quick-btn" class="multi-quick-btn">
+                <i class="fa-solid fa-bolt"></i> Quick join — any free team
+            </button>
+        </form>
+
+        <p class="multi-join-footnote">Same Wi‑Fi as the host. Don't use <code>localhost</code> on another laptop.</p>
+
+        {% elif not room %}
+        <header class="multi-join-hero">
+            <h1>Room not found</h1>
+            <p class="multi-hint">Code <strong>{{ code }}</strong> doesn't exist. Ask the host for a fresh link.</p>
+        </header>
+        <a href="{{ url_for('multiplayer.multi_home') }}" class="setup-export-link">← Back</a>
+        {% endif %}
+    </div>
+
+    {% if room and not error %}
+    <script>
+        const roomCode = "{{ code }}";
+        const teamInput = document.getElementById("team-input");
+        const enterBtn = document.getElementById("enter-btn");
+        const quickInput = document.getElementById("quick-input");
+        let selectedTeam = "";
+
+        function selectTeam(code) {
+            selectedTeam = code;
+            teamInput.value = code;
+            quickInput.value = "0";
+            document.querySelectorAll(".team-pick-btn").forEach(btn => {
+                btn.classList.toggle("is-selected", btn.dataset.team === code);
+            });
+            enterBtn.disabled = false;
+            enterBtn.innerHTML = '<i class="fa-solid fa-cricket-bat-ball"></i> Enter as ' + code;
+        }
+
+        document.querySelectorAll(".team-pick-btn:not(.is-taken)").forEach(btn => {
+            btn.addEventListener("click", () => selectTeam(btn.dataset.team));
+        });
+
+        document.getElementById("quick-btn").addEventListener("click", () => {
+            const free = document.querySelector(".team-pick-btn:not(.is-taken)");
+            if (!free) {
+                alert("All franchises are taken.");
+                return;
+            }
+            quickInput.value = "1";
+            teamInput.value = "";
+            document.getElementById("join-form").submit();
+        });
+
+        function refreshTaken() {
+            fetch(`/multi/room/${roomCode}/open`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.status !== "ok") return;
+                    const taken = new Set(data.taken || []);
+                    document.querySelectorAll(".team-pick-btn").forEach(btn => {
+                        const isTaken = taken.has(btn.dataset.team);
+                        btn.classList.toggle("is-taken", isTaken);
+                        btn.disabled = isTaken;
+                        if (isTaken && btn.dataset.team === selectedTeam) {
+                            selectedTeam = "";
+                            teamInput.value = "";
+                            enterBtn.disabled = true;
+                            enterBtn.innerHTML = '<i class="fa-solid fa-cricket-bat-ball"></i> Enter auction';
+                        }
+                    });
+                })
+                .catch(() => {});
+        }
+
+        setInterval(refreshTaken, 2500);
+    </script>
+    {% endif %}
+</body>
+</html>

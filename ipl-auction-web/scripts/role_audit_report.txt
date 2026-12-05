@@ -1,0 +1,151 @@
+player|auction_type|archetype|role|bat|bowl|db_bowl|runs|wickets
+Abdul Samad|AR|batter|Middle-order batter (RHB)|RHB|Pacer|Right-arm medium-fast|822|2
+Abhinav Manohar|BAT|batter|Middle-order batter (RHB)|RHB|N/A||292|0
+Abhishek Sharma|AR|allrounder|Top-order batter — part-time spin (LHB)|LHB|Spinner|Slow left-arm orthodox|2323|11
+Abishek Porel|BAT|batter|Wicketkeeper-batter (LHB)|LHB|N/A||747|0
+Aiden Markram|BAT|batter|Top-order batter (RHB)|RHB|Pacer|Right-arm medium-fast|1671|6
+Ajinkya Rahane|BAT|batter|Top-order anchor (RHB)|RHB|N/A||5304|1
+Akash Madhwal|BOWL|bowler|Franchise pace bowler (RHB)|RHB|Pacer|Right-arm fast|8|23
+Andre Russell|AR|allrounder|Power-hitting all-rounder (RHB)|RHB|Pacer|Right-arm fast|2655|123
+Angkrish Raghuvanshi|BAT|batter|Top-order anchor (RHB)|RHB|N/A||885|0
+Anrich Nortje|BOWL|bowler|Strike pace bowler (RHB)|RHB|Pacer|Right-arm fast|49|61
+Anuj Rawat|BAT|batter|Middle-order batter (LHB)|LHB|N/A||318|0
+Anukul Roy|AR|allrounder|Bowling all-rounder — medium pace (LHB)|LHB|Pacer|Right-arm medium-fast|69|15
+Arjun Tendulkar|BOWL|batter|Medium-pace bowling option (RHB)|RHB|Pacer|Right-arm medium-fast|13|4
+Arshdeep Singh|BOWL|bowler|Strike pace bowler (LHB)|LHB|Pacer|Left-arm medium-fast|32|111
+Arshin Kulkarni|AR|batter|Middle-order batter (RHB)|RHB|N/A||12|2
+Ashton Turner|BAT|batter|Middle-order batter (RHB)|RHB|N/A||24|0
+Atharva Taide|BAT|batter|Top-order anchor (LHB)|LHB|N/A||260|0
+Avesh Khan|BOWL|bowler|Franchise pace bowler (RHB)|RHB|Pacer|Right-arm fast|68|93
+Axar Patel|AR|allrounder|Bowling all-rounder — spin (LHB)|LHB|Spinner|Slow left-arm orthodox|2050|139
+Ayush Badoni|AR|batter|Top-order batter (RHB)|RHB|Spinner|Right-arm offbreak|1135|4
+Azmatullah Omarzai|AR|allrounder|Genuine all-rounder (RHB/Pacer)|RHB|Pacer|Right-arm fast|151|15
+Bhuvneshwar Kumar|BOWL|bowler|Swing pace bowler (RHB)|RHB|Pacer|Right-arm fast|354|200
+Cameron Green|AR|allrounder|Batting all-rounder (RHB)|RHB|Pacer|Right-arm fast|1027|23
+David Miller|BAT|batter|Top-order anchor (LHB)|LHB|N/A||3260|0
+David Warner|BAT|batter|Opening batter (LHB)|LHB|N/A||6567|0
+Deepak Chahar|BOWL|bowler|Franchise pace bowler (RHB)|RHB|Pacer|Right-arm medium-fast|134|96
+Deepak Hooda|AR|allrounder|Genuine all-rounder (RHB/Pacer)|RHB|Pacer|Right-arm medium-fast|1497|10
+Devdutt Padikkal|BAT|batter|Top-order anchor (LHB)|LHB|N/A||2218|0
+Devon Conway|BAT|batter|Top-order batter (LHB)|LHB|N/A||1080|0
+Dhruv Jurel|BAT|batter|Wicketkeeper-batter (RHB)|RHB|N/A||1100|0
+Dinesh Karthik|BAT|batter|Finisher / keeper-batter (RHB)|RHB|N/A||4843|0
+Faf du Plessis|BAT|batter|Top-order batter (RHB)|RHB|N/A||4773|0
+Gerald Coetzee|BOWL|bowler|Franchise pace bowler (RHB)|RHB|Pacer|Right-arm fast|31|15
+Glenn Maxwell|AR|allrounder|Batting all-rounder — off-spin (RHB)|RHB|Spinner|Right-arm offbreak|2820|41
+Hardik Pandya|AR|allrounder|Batting all-rounder — pace (RHB)|RHB|Pacer|Right-arm medium-fast|2930|82
+Harpreet Brar|AR|allrounder|Left-arm spin bowler (LHB)|LHB|Spinner|Slow left-arm orthodox|249|37
+Harshal Patel|AR|allrounder|Death-overs pace bowler (RHB)|RHB|Pacer|Right-arm medium-fast|280|151
+Harshit Rana|BOWL|bowler|Strike pace bowler (RHB)|RHB|Pacer|Right-arm fast|59|40
+Heinrich Klaasen|BAT|batter|Finisher / hitter (RHB)|RHB|N/A||2035|0
+Ishan Kishan|BAT|batter|Wicketkeeper-batter (LHB)|LHB|N/A||3488|0
+Ishant Sharma|BOWL|bowler|Franchise pace bowler (RHB)|RHB|Pacer|Right-arm fast|57|96
+Jake Fraser-McGurk|BAT|batter|Top-order anchor (RHB)|RHB|N/A||385|0
+Jasprit Bumrah|BOWL|bowler|Strike pace bowler (RHB)|RHB|Pacer|Right-arm fast|75|190
+Jaydev Unadkat|BOWL|bowler|Franchise left-arm pace (RHB)|RHB|Pacer|Left-arm medium-fast|201|114
+Jitesh Sharma|BAT|batter|Wicketkeeper-batter (RHB)|RHB|N/A||1081|0
+Jonny Bairstow|BAT|batter|Top-order batter (RHB)|RHB|N/A||1674|0
+Jos Buttler|BAT|batter|Top-order batter (RHB)|RHB|N/A||4590|0
+Kagiso Rabada|BOWL|bowler|Strike pace bowler (RHB)|RHB|Pacer|Right-arm fast|250|151
+Kane Williamson|BAT|batter|Top-order anchor (RHB)|RHB|N/A||2132|0
+Karn Sharma|BOWL|bowler|Strike spinner (RHB)|RHB|Spinner|Legbreak googly|352|83
+Keshav Maharaj|BOWL|batter|Left-arm spin bowler (RHB)|RHB|Spinner|Slow left-arm orthodox|1|2
+Khaleel Ahmed|BOWL|bowler|Franchise pace bowler (RHB)|RHB|Pacer|Left-arm medium-fast|2|91
+KL Rahul|BAT|batter|Top-order batter (RHB)|RHB|N/A||5768|0
+Krunal Pandya|AR|allrounder|Bowling all-rounder — spin (LHB)|LHB|Spinner|Right-arm offbreak|1897|107
+Kuldeep Yadav|BOWL|bowler|Strike wrist-spinner (RHB)|RHB|Spinner|Left-arm wrist-spin|210|112
+Kumar Kartikeya|BOWL|bowler|Left-arm wrist-spinner (RHB)|RHB|Spinner|Left-arm wrist-spin|12|12
+Lalit Yadav|AR|allrounder|Genuine all-rounder (RHB/Pacer)|RHB|Pacer|Right-arm medium-fast|305|10
+Liam Livingstone|AR|allrounder|Batting all-rounder — leg-spin (RHB)|RHB|Pacer|Right-arm medium-fast|1066|13
+Lockie Ferguson|BOWL|bowler|Strike pace bowler (RHB)|RHB|Pacer|Right-arm fast|170|54
+Maheesh Theekshana|BOWL|bowler|Strike spinner (RHB)|RHB|Spinner|Right-arm offbreak|17|36
+Mahipal Lomror|AR|batter|Middle-order batter (LHB)|LHB|Pacer|Right-arm medium-fast|527|1
+Marco Jansen|AR|allrounder|Genuine all-rounder (RHB/Pacer)|RHB|Pacer|Left-arm fast|192|45
+Marcus Stoinis|AR|allrounder|Batting all-rounder — pace (RHB)|RHB|Pacer|Right-arm medium-fast|2242|46
+Matheesha Pathirana|BOWL|bowler|Strike pace bowler (RHB)|RHB|Pacer|Right-arm fast|0|47
+Mayank Dagar|AR|batter|Middle-order batter (RHB)|RHB|Pacer|Right-arm medium-fast|0|2
+Mayank Markande|BOWL|bowler|Strike spinner (RHB)|RHB|Spinner|Right-arm medium-fast|48|37
+Mayank Yadav|BOWL|bowler|Strike pace bowler (RHB)|RHB|Pacer|Right-arm fast|0|14
+Mitchell Marsh|AR|allrounder|Batting all-rounder — pace (RHB)|RHB|Pacer|Right-arm fast|1855|37
+Mitchell Starc|BOWL|bowler|Strike pace bowler (RHB)|RHB|Pacer|Left-arm fast|111|76
+Moeen Ali|AR|allrounder|Genuine all-rounder (LHB/Spinner)|LHB|Spinner|Right-arm offbreak|1167|41
+Mohammed Siraj|BOWL|bowler|Franchise pace bowler (RHB)|RHB|Pacer|Right-arm fast|112|128
+Mohit Sharma|BOWL|bowler|Franchise pace bowler (RHB)|RHB|Pacer|Right-arm fast|125|134
+Mohsin Khan|BOWL|bowler|Strike pace bowler (RHB)|RHB|Pacer|Left-arm medium-fast|25|38
+MS Dhoni|BAT|batter|Finisher / keeper-batter (RHB)|RHB|N/A||5439|0
+Mukesh Kumar|BOWL|bowler|Strike pace bowler (RHB)|RHB|Pacer|Right-arm fast|10|42
+Mustafizur Rahman|BOWL|bowler|Strike pace bowler (LHB)|LHB|Pacer|Left-arm fast-medium|13|65
+Nandre Burger|BOWL|bowler|Strike pace bowler (LHB)|LHB|Pacer|Left-arm fast-medium|3|21
+Nathan Ellis|BOWL|bowler|Death-overs pace bowler (RHB)|RHB|Pacer|Right-arm medium-fast|19|19
+Naveen-ul-Haq|BOWL|bowler|Strike pace bowler (RHB)|RHB|Pacer|Right-arm fast|18|25
+Nehal Wadhera|BAT|batter|Top-order batter (LHB)|LHB|N/A||784|0
+Nicholas Pooran|BAT|batter|Finisher / hitter (LHB)|LHB|N/A||2525|0
+Nitish Kumar Reddy|AR|allrounder|Batting all-rounder — pace (RHB)|RHB|Pacer|Right-arm fast|720|13
+Nitish Rana|AR|allrounder|Genuine all-rounder (LHB/Pacer)|LHB|Pacer|Right-arm medium-fast|3078|10
+Noor Ahmad|BOWL|bowler|Franchise spinner (RHB)|RHB|Spinner|Left-arm wrist-spin|31|61
+Nuwan Thushara|BOWL|bowler|Franchise left-arm pace (RHB)|RHB|Pacer|Right-arm fast|0|9
+Pat Cummins|AR|allrounder|Strike pace bowler (RHB)|RHB|Pacer|Right-arm fast|641|87
+Phil Salt|BAT|batter|Aggressive opener (RHB)|RHB|N/A||1258|0
+Piyush Chawla|BOWL|bowler|Strike spinner (RHB)|RHB|Spinner|Legbreak googly|624|192
+Prabhsimran Singh|BAT|batter|Top-order batter (LHB)|LHB|N/A||1796|0
+Prithvi Shaw|BAT|batter|Top-order anchor (RHB)|RHB|N/A||1892|0
+Quinton de Kock|BAT|batter|Opening keeper-batter (LHB)|LHB|N/A||3444|0
+Rachin Ravindra|AR|batter|Top-order batter (LHB)|LHB|N/A||413|0
+Rahmanullah Gurbaz|BAT|batter|Top-order batter (RHB)|RHB|N/A||363|0
+Rahul Chahar|BOWL|bowler|Leg-spin bowler (RHB)|RHB|Spinner|Legbreak googly|129|75
+Rahul Tewatia|AR|allrounder|Batting all-rounder — leg-spin (LHB)|LHB|Spinner|Legbreak googly|1210|32
+Rahul Tripathi|BAT|batter|Top-order anchor (RHB)|RHB|N/A||2291|0
+Rajat Patidar|BAT|batter|Top-order batter (RHB)|RHB|N/A||1448|0
+Ramandeep Singh|AR|allrounder|Genuine all-rounder (RHB/Pacer)|RHB|Pacer|Right-arm medium-fast|299|7
+Rashid Khan|BOWL|bowler|Strike leg-spinner (RHB)|RHB|Spinner|Legbreak googly|620|179
+Rasikh Salam|BOWL|bowler|Strike pace bowler (RHB)|RHB|Pacer|Right-arm medium-fast|43|29
+Ravi Bishnoi|BOWL|bowler|Franchise leg-spinner (RHB)|RHB|Spinner|Legbreak googly|45|83
+Ravichandran Ashwin|AR|allrounder|Off-spin all-rounder (RHB)|RHB|Spinner|Right-arm offbreak|833|187
+Ravindra Jadeja|AR|allrounder|Genuine all-rounder — spin (LHB)|LHB|Spinner|Slow left-arm orthodox|3450|180
+Reece Topley|BOWL|batter|Left-arm pace bowler (RHB)|RHB|Pacer|Left-arm fast-medium|3|5
+Rilee Rossouw|BAT|batter|Top-order batter (LHB)|LHB|N/A||473|0
+Rinku Singh|BAT|batter|Finisher (LHB)|LHB|N/A||1398|0
+Rishabh Pant|BAT|batter|Wicketkeeper-batter (LHB)|LHB|N/A||3853|0
+Riyan Parag|AR|allrounder|Genuine all-rounder (LHB/Pacer)|LHB|Pacer|Right-arm medium-fast|1828|9
+Rohit Sharma|BAT|batter|Opening batter (RHB)|RHB|Spinner|Right-arm offbreak|7331|15
+Romario Shepherd|AR|allrounder|Genuine all-rounder (LHB/Pacer)|LHB|Pacer|Right-arm fast|268|17
+Ruturaj Gaikwad|BAT|batter|Top-order batter (RHB)|RHB|N/A||2839|0
+Sai Sudharsan|BAT|batter|Top-order batter (LHB)|LHB|N/A||2431|0
+Sam Curran|AR|allrounder|Bowling all-rounder — pace (LHB)|LHB|Pacer|Right-arm fast|997|59
+Sameer Rizvi|BAT|batter|Middle-order hitter (RHB)|RHB|N/A||424|0
+Sandeep Sharma|BOWL|bowler|Franchise pace bowler (RHB)|RHB|Pacer|Right-arm medium|60|151
+Sanju Samson|BAT|batter|Wicketkeeper-batter (RHB)|RHB|N/A||5181|0
+Shahrukh Khan|BAT|batter|Middle-order hitter (RHB)|RHB|N/A||775|1
+Shardul Thakur|AR|allrounder|Bowling all-rounder — pace (RHB)|RHB|Pacer|Right-arm medium-fast|339|119
+Shashank Singh|AR|allrounder|Genuine all-rounder (RHB/Pacer)|RHB|Pacer|Right-arm medium|905|5
+Shikhar Dhawan|BAT|batter|Opening batter (LHB)|LHB|Pacer|Right-arm medium|6769|4
+Shimron Hetmyer|BAT|batter|Top-order batter (LHB)|LHB|N/A||1566|0
+Shivam Dube|AR|allrounder|Genuine all-rounder (LHB/Pacer)|LHB|Pacer|Right-arm medium-fast|2129|6
+Shreyas Iyer|BAT|batter|Middle-order batter (RHB)|RHB|N/A||4132|0
+Shubham Dubey|BAT|batter|Middle-order batter (LHB)|LHB|N/A||215|0
+Shubman Gill|BAT|batter|Top-order batter (RHB)|RHB|N/A||4482|0
+Spencer Johnson|BOWL|bowler|Franchise pace bowler (RHB)|RHB|Pacer|Right-arm medium-fast|8|7
+Sunil Narine|BOWL|bowler|Batting all-rounder — spin (LHB)|LHB|Spinner|Right-arm offbreak|1820|200
+Suryakumar Yadav|BAT|batter|Middle-order hitter (RHB)|RHB|N/A||4521|0
+Suyash Prabhudessai|AR|batter|Middle-order batter (RHB)|RHB|N/A||126|0
+T Natarajan|BOWL|bowler|Franchise pace bowler (LHB)|LHB|Pacer|Left-arm medium-fast|4|73
+Tilak Varma|AR|batter|Middle-order batter (LHB)|LHB|N/A||1855|0
+Tim David|AR|batter|Finisher / hitter (RHB)|RHB|N/A||1108|0
+Tom Kohler-Cadmore|BAT|batter|Top-order batter (LHB)|LHB|N/A||48|0
+Travis Head|BAT|batter|Opening batter (LHB)|LHB|Pacer|Right-arm medium-fast|1513|3
+Trent Boult|BOWL|bowler|Strike pace bowler (RHB)|RHB|Pacer|Left-arm fast-medium|93|145
+Tristan Stubbs|BAT|batter|Top-order anchor (RHB)|RHB|Spinner|Right-arm offbreak|986|4
+Tushar Deshpande|BOWL|bowler|High-risk pace bowler (LHB)|LHB|Pacer|Right-arm medium-fast|54|55
+Umesh Yadav|BOWL|bowler|Strike pace bowler (RHB)|RHB|Pacer|Right-arm medium|208|144
+Umran Malik|BOWL|bowler|Strike pace bowler (RHB)|RHB|Pacer|Right-arm fast|23|29
+Vaibhav Arora|BOWL|bowler|Strike pace bowler (RHB)|RHB|Pacer|Right-arm medium-fast|10|47
+Varun Chakravarthy|AR|allrounder|Mystery spinner (RHB)|RHB|Spinner|Legbreak googly|26|111
+Venkatesh Iyer|AR|batter|Batting all-rounder — medium pace (LHB)|LHB|Pacer|Right-arm medium-fast|1582|3
+Vijay Shankar|AR|allrounder|Batting all-rounder (RHB)|RHB|Pacer|Right-arm medium-fast|1233|9
+Virat Kohli|BAT|batter|Top-order anchor (RHB)|RHB|Pacer|Right-arm medium|9213|4
+Washington Sundar|AR|allrounder|Bowling all-rounder — off-spin (LHB)|LHB|Spinner|Right-arm offbreak|814|40
+Wriddhiman Saha|BAT|batter|Opening batter (RHB)|RHB|N/A||2934|0
+Yash Dayal|BOWL|bowler|Strike pace bowler (RHB)|RHB|Pacer|Right-arm medium|4|41
+Yash Thakur|BOWL|bowler|Strike pace bowler (LHB)|LHB|Pacer|Right-arm medium-fast|0|27
+Yashasvi Jaiswal|AR|batter|Opening batter (LHB)|LHB|N/A||2536|0
+Yuzvendra Chahal|BOWL|bowler|Strike leg-spinner (RHB)|RHB|Spinner|Legbreak googly|37|200

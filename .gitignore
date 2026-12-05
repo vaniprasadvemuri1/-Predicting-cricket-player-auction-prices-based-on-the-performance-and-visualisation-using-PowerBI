@@ -1,0 +1,30 @@
+# Python
+venv/
+.venv/
+**/venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Secrets and local config
+.env
+*.env
+!*.env.example
+rapidapi.env
+
+# Runtime / generated
+simulation_state.json
+ipl-auction-web/multiplayer_rooms/
+*.tmp
+
+# Local ML / LLM caches (too large for GitHub)
+ollama_home/
+.ollama/
+.dist/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

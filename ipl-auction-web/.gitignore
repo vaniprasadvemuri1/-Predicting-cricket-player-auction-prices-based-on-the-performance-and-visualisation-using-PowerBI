@@ -1,0 +1,12 @@
+.env
+rapidapi.env
+__pycache__/
+*.pyc
+simulation_state.json
+.venv/
+venv/
+ollama_home/
+.ollama/
+multiplayer_rooms/
+*.tmp
+

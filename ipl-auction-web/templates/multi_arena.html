@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Arena — Room {{ room_code }}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='player_details.css') }}">
+</head>
+<body class="arena-theme player-page-theme" data-user-team="{{ state.user_team }}" data-room="{{ room_code }}">
+    <div class="arena-container">
+        <div class="player-stage">
+            <div class="stage-header">
+                <div class="live-badge"><span class="live-pulse"></span> LIVE AUCTION · {{ room_code }}</div>
+                <div class="team-purse-wrap">
+                    {% if user_team_logo %}
+                    <img class="user-team-logo" src="{{ user_team_logo }}" alt="{{ state.user_team }}"
+                         data-fallback="{{ user_team_logo_fallback }}"
+                         onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback}">
+                    {% endif %}
+                    <div class="team-purse">
+                        {{ state.user_team }} Purse: <span id="user-purse">₹{{ state.user_budget }} Cr</span>
+                    </div>
+                </div>
+            </div>
+            <div class="auction-meta-row">
+                <span class="meta-pill"><i class="fa-solid fa-users"></i> <span id="human-count">—</span> humans</span>
+                <span class="meta-pill"><i class="fa-solid fa-wallet"></i> ₹<span id="purse-left">—</span> Cr left</span>
+                <span class="meta-pill" id="squad-pill"><i class="fa-solid fa-shirt"></i> Squad <span id="squad-count">—</span>/25 · OS <span id="os-count">—</span>/8</span>
+                <span class="meta-pill"><i class="fa-solid fa-layer-group"></i> Lot <span id="proc-count">{{ state.players_processed or 0 }}</span> / <span id="pool-count">{{ state.total_player_pool or 0 }}</span></span>
+            </div>
+
+            <div id="auction-timer-bar" class="auction-timer-bar" hidden>
+                <div class="auction-timer-fill" id="auction-timer-fill"></div>
+                <span class="auction-timer-label" id="auction-timer-label">10s to hammer</span>
+            </div>
+
+            <div id="player-card">
+                {% if state.current_player %}
+                {% set p = state.current_player %}
+                {% set arena_mode = true %}
+                {% set base_price_cr = p.base_price %}
+                {% include 'partials/player_predict_card.html' %}
+                {% else %}
+                <div class="waiting-screen">
+                    <h2 id="finished-msg">Auction complete</h2>
+                </div>
+                {% endif %}
+
+                <div class="auction-bid-stack {% if state.current_status != 'ongoing' %}is-resolved{% endif %}" id="auction-bid-stack">
+                    <div class="current-bid-display" id="current-bid-display">
+                        <label class="bid-label" id="bid-label">{% if state.current_status == 'ongoing' %}Current Bid{% else %}Final Price{% endif %}</label>
+                        <div class="bid-amount" id="current-bid-amount">₹ {{ state.current_bid }} Cr</div>
+                        <div class="bid-holder" id="current-bid-holder">{{ state.current_bidder }}</div>
+                    </div>
+                    <div id="status-text" class="status-message">Bidding open — hammer in 10 seconds</div>
+                    <div id="sold-stamp" class="sold-stamp" hidden>SOLD</div>
+                    <div id="unsold-stamp" class="unsold-stamp" hidden>UNSOLD</div>
+                    <div class="action-controls" id="action-controls">
+                        <button type="button" onclick="placeBid()" class="bid-btn" id="bid-btn" disabled>
+                            BID <span id="next-bid-amount">—</span>
+                        </button>
+                        <button type="button" onclick="passPlayer()" class="pass-btn" id="pass-btn" disabled title="Claim if you lead, or sit out">OUT</button>
+                    </div>
+                    <div class="result-screen is-hidden" id="result-screen">
+                        <p class="result-outcome" id="result-outcome"></p>
+                        <h2 class="result-status" id="result-status"></h2>
+                        <p class="multi-hint" id="auto-next-hint" hidden>Next player loading…</p>
+                        <div class="result-actions">
+                            <button type="button" onclick="skipToNext()" class="next-player-btn" id="next-btn" hidden>Skip wait <i class="fa-solid fa-forward"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="auction-feed">
+                <div class="feed-header"><i class="fa-solid fa-list-ul"></i> AUCTION LOG</div>
+                <div class="feed-messages" id="feed-messages">
+                    {% for msg in state.auction_history %}
+                    <div class="feed-msg">{{ msg }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="squad-panel">
+                <div class="feed-header"><i class="fa-solid fa-users"></i> MY SQUAD</div>
+                <div class="squad-list" id="my-squad"></div>
+            </div>
+            <div class="squad-panel">
+                <div class="feed-header"><i class="fa-solid fa-wallet"></i> LEAGUE PURSES</div>
+                <div class="squad-list" id="purse-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const roomCode = document.body.dataset.room;
+        const myTeam = document.body.dataset.userTeam;
+        const LOT_SEC = {{ view.lot_timer_sec if view is defined else 10 }};
+        let lastHistoryLen = {{ state.auction_history|length }};
+        let lastLotSeq = {{ state.players_processed or 0 }};
+        let pollBusy = false;
+
+        function scrollFeed() {
+            const feed = document.getElementById('feed-messages');
+            if (feed) feed.scrollTop = feed.scrollHeight;
+        }
+
+        function updateTimer(v) {
+            const bar = document.getElementById('auction-timer-bar');
+            const fill = document.getElementById('auction-timer-fill');
+            const label = document.getElementById('auction-timer-label');
+            if (v.current_status === 'ongoing') {
+                bar.hidden = false;
+                fill.classList.remove('is-next');
+                const rem = Math.max(0, v.timer_remaining || 0);
+                const pct = Math.min(100, (rem / (v.lot_timer_sec || LOT_SEC)) * 100);
+                fill.style.width = pct + '%';
+                label.textContent = v.hammer_phrase || (rem > 0 ? `Hammer in ${Math.ceil(rem)}s` : 'Hammer down…');
+            } else if (v.current_status === 'sold' || v.current_status === 'unsold') {
+                bar.hidden = false;
+                const rem = Math.max(0, v.auto_next_in || 0);
+                fill.style.width = '100%';
+                fill.classList.add('is-next');
+                label.textContent = rem > 0
+                    ? `Next player in ${Math.ceil(rem)}s`
+                    : 'Loading next lot…';
+            } else {
+                bar.hidden = true;
+                fill.classList.remove('is-next');
+            }
+        }
+
+        function applyView(v) {
+            if (!v) return;
+            if (v.lot_seq && v.lot_seq !== lastLotSeq) {
+                lastLotSeq = v.lot_seq;
+                window.location.reload();
+                return;
+            }
+
+            document.getElementById('user-purse').textContent = '₹' + (v.my_budget || 0) + ' Cr';
+            document.getElementById('proc-count').textContent = v.players_processed || 0;
+            document.getElementById('pool-count').textContent = v.total_player_pool || 0;
+            document.getElementById('human-count').textContent = v.players.filter(p => p.team).length;
+            document.getElementById('purse-left').textContent = (v.my_budget || 0).toFixed(1);
+            document.getElementById('squad-count').textContent = v.squad_count ?? '—';
+            document.getElementById('os-count').textContent = v.overseas_count ?? '—';
+
+            document.getElementById('current-bid-amount').textContent = '₹ ' + (v.current_bid || 0) + ' Cr';
+            document.getElementById('current-bid-holder').textContent = v.current_bidder || '—';
+            updateTimer(v);
+
+            const ongoing = v.current_status === 'ongoing';
+            const stack = document.getElementById('auction-bid-stack');
+            stack.classList.toggle('is-resolved', !ongoing);
+            document.getElementById('bid-label').textContent = ongoing ? 'Current Bid' : 'Final Price';
+
+            const bidBtn = document.getElementById('bid-btn');
+            const passBtn = document.getElementById('pass-btn');
+            const controls = document.getElementById('action-controls');
+            const result = document.getElementById('result-screen');
+            const statusText = document.getElementById('status-text');
+            const autoHint = document.getElementById('auto-next-hint');
+
+            if (ongoing) {
+                controls.classList.remove('is-hidden');
+                result.classList.add('is-hidden');
+                statusText.classList.remove('is-hidden');
+                bidBtn.disabled = !v.can_bid;
+                passBtn.disabled = !v.can_pass;
+                const phrase = v.hammer_phrase || 'Bidding open';
+                if v.current_bidder === myTeam) {
+                    statusText.textContent = phrase + ' — you lead.';
+                } else if (v.can_bid && v.current_bidder === 'Auctioneer') {
+                    statusText.textContent = phrase + ' — opening bid ₹' + Number(v.next_bid_amount).toFixed(2) + ' Cr.';
+                } else if (v.can_bid) {
+                    statusText.textContent = phrase + ' — tap BID (+₹' + (v.next_bid_amount - v.current_bid).toFixed(2) + ' Cr).';
+                } else if (v.passed_teams && v.passed_teams.includes(myTeam)) {
+                    statusText.textContent = 'You are out on this lot.';
+                } else {
+                    statusText.textContent = phrase + ' — watching.';
+                }
+                const nb = v.next_bid_amount != null ? v.next_bid_amount : v.current_bid;
+                document.getElementById('next-bid-amount').textContent = '₹ ' + Number(nb).toFixed(2) + ' Cr';
+            } else if (v.current_status === 'sold' || v.current_status === 'unsold') {
+                controls.classList.add('is-hidden');
+                result.classList.remove('is-hidden');
+                statusText.classList.add('is-hidden');
+                const sold = v.current_status === 'sold';
+                document.getElementById('result-status').textContent = v.current_status.toUpperCase();
+                document.getElementById('result-status').className = 'result-status ' + v.current_status;
+                document.getElementById('result-outcome').innerHTML = sold
+                    ? `Sold to <strong>${v.current_bidder}</strong> for <strong>₹${v.current_bid} Cr</strong>`
+                    : 'No buyer for this lot.';
+                autoHint.hidden = false;
+                document.getElementById('next-btn').hidden = false;
+            }
+
+            const feed = document.getElementById('feed-messages');
+            if ((v.auction_history || []).length !== lastHistoryLen) {
+                feed.innerHTML = (v.auction_history || []).map(m =>
+                    `<div class="feed-msg">${m}</div>`).join('');
+                lastHistoryLen = v.auction_history.length;
+                scrollFeed();
+            }
+
+            const mySquad = (v.sold_players || []).filter(p => p.winner === myTeam);
+            document.getElementById('my-squad').innerHTML = mySquad.length
+                ? mySquad.map(p => `<div class="squad-item"><span class="squad-name">${p.name}</span><span class="squad-price">₹${p.price} Cr</span></div>`).join('')
+                : '<div class="empty-squad">No players bought yet.</div>';
+
+            const purses = Object.entries(v.other_budgets || {});
+            purses.unshift([myTeam, v.my_budget]);
+            document.getElementById('purse-list').innerHTML = purses.map(([t, b]) =>
+                `<div class="squad-item"><span class="squad-name">${t}${t === myTeam ? ' (You)' : ''}</span><span class="squad-price">₹${b} Cr</span></div>`
+            ).join('');
+        }
+
+        function poll() {
+            if (pollBusy) return;
+            pollBusy = true;
+            fetch(`/multi/room/${roomCode}/poll`)
+                .then(r => r.json())
+                .then(data => { if (data.view) applyView(data.view); })
+                .catch(() => {})
+                .finally(() => { pollBusy = false; });
+        }
+
+        function placeBid() {
+            const bidBtn = document.getElementById('bid-btn');
+            bidBtn.disabled = true;
+            fetch(`/multi/room/${roomCode}/bid`, { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.view) applyView(data.view);
+                    else if (data.message) alert(data.message);
+                    else poll();
+                })
+                .catch(() => { bidBtn.disabled = false; });
+        }
+
+        function passPlayer() {
+            document.getElementById('pass-btn').disabled = true;
+            fetch(`/multi/room/${roomCode}/pass`, { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.view) applyView(data.view);
+                    else if (data.message) alert(data.message);
+                });
+        }
+
+        function skipToNext() {
+            fetch(`/multi/room/${roomCode}/next`, { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.reload || data.status === 'ok') window.location.reload();
+                    else if (data.status === 'finished') window.location.reload();
+                });
+        }
+
+        setInterval(poll, 500);
+        poll();
+        scrollFeed();
+    </script>
+</body>
+</html>

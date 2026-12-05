@@ -1,0 +1,420 @@
+% =============================================================================
+% IPL Auction Analytics Thesis — Implementation & Conclusion Chapters
+% Compile: pdflatex thesis_chapters_implementation
+%          bibtex thesis_chapters_implementation
+%          pdflatex thesis_chapters_implementation
+%          pdflatex thesis_chapters_implementation
+% =============================================================================
+
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{amsmath}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage[numbers,sort&compress]{natbib}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=blue!60!black,
+    urlcolor=blue!60!black
+}
+
+\onehalfspacing
+\setlength{\parskip}{0.5em}
+
+% ----------------------------------------------------------------------------- 
+\begin{document}
+
+% =============================================================================
+\chapter{System Implementation and Technology}
+\label{ch:implementation}
+
+% -----------------------------------------------------------------------------
+\section{Web Application Technologies}
+\label{sec:web-tech}
+
+The interactive prototype developed in this study is delivered as a browser-based
+web application (\texttt{ipl-auction-web}). Table~\ref{tab:web-tech} summarises
+the technologies used to build, run, and present the application. The stack was
+chosen so that player statistics in PostgreSQL, the trained valuation model, and
+Power BI exports all read from the same cleaned records \cite{postgresql2024,
+sqlalchemy2024, flask2024}.
+
+\begin{table}[htbp]
+\centering
+\caption{Web application technologies used in \texttt{ipl-auction-web}.}
+\label{tab:web-tech}
+\small
+\begin{tabular}{@{}p{2.2cm}p{2.8cm}p{2.5cm}p{6.2cm}@{}}
+\toprule
+\textbf{Layer} & \textbf{Technology} & \textbf{Type} & \textbf{Purpose} \\
+\midrule
+Language & Python & 3.x & Server logic, APIs, ML inference \\
+Framework & Flask & Micro-framework & Routing, sessions, JSON, blueprints \\
+Templates & Jinja2 & Server-side & Dynamic HTML pages and cards \\
+Database & PostgreSQL & RDBMS & Player stats (\texttt{web\_player\_stats}) \\
+DB access & SQLAlchemy & Library & Connections and parameterised SQL \\
+Driver & psycopg2 & Adapter & PostgreSQL connectivity on Windows \\
+Markup & HTML5 & Standard & Search, prediction, auction screens \\
+Styling & CSS3 & Stylesheets & Layout, arena theme, player cards \\
+Scripting & JavaScript & Vanilla & Bids, polling, timer display \\
+Icons & Font Awesome & CDN & Navigation and auction controls \\
+Sessions & Flask sessions & Built-in & Simulation and multiplayer identity \\
+API & JSON & REST-style & Bid, pass, poll, start endpoints \\
+Routing & Flask Blueprint & \texttt{/multi/} & Isolated multiplayer module \\
+Rules & \texttt{ipl\_auction\_rules.py} & Custom module & IPL purse, squad, increments \\
+State (solo) & JSON file & \texttt{simulation\_state.json} & Simulation persistence \\
+State (multi) & JSON files & \texttt{multiplayer\_rooms/} & Room budgets and lots \\
+Concurrency & \texttt{threading.Lock} & Std.\ library & Safe concurrent bids \\
+Sync & HTTP polling & 500--600\,ms & Live timer and bid updates \\
+Config & \texttt{.env} & Environment & Database credentials \\
+Deployment & Flask dev server & Port 5004 & Local and LAN demonstration \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The backend is implemented in Python using Flask \cite{flask2024}. The main
+application (\texttt{app.py}) registers routes for search, prediction, single-player
+simulation, health checks, and Power BI exports. Multiplayer auction rooms are
+implemented as a separate Flask Blueprint (\texttt{multiplayer\_auction.py}) so
+that LAN play does not interfere with the original simulation state machine.
+Jinja2 \cite{jinja2024} renders templates on the server; vanilla JavaScript
+polls JSON endpoints to update bid amounts, the 10-second hammer timer, and
+auction logs without a separate single-page-application framework.
+
+PostgreSQL \cite{postgresql2024} stores career aggregates and auction metadata.
+SQLAlchemy \cite{sqlalchemy2024} manages connections with parameterised queries.
+At inference time, \texttt{joblib} loads the persisted Gradient Boosting model
+trained with scikit-learn \cite{pedregosa2011scikit,friedman2001greedy}; pandas
+and NumPy support feature preparation consistent with the offline training
+pipeline \cite{mckinney2010data}.
+
+% -----------------------------------------------------------------------------
+\section{Development Environment and Tools}
+\label{sec:dev-tools}
+
+\subsection{Visual Studio Code}
+\label{sec:vscode}
+
+Visual Studio Code \cite{vscode2024} was the primary integrated development
+environment for the project. Python modules (\texttt{app.py},
+\texttt{multiplayer\_auction.py}, \texttt{ml\_model.py}, scripts under
+\texttt{scripts/}), Jinja2 templates, and CSS files were edited in a single
+workspace rooted at \texttt{ipl-auction-web} within the broader thesis folder.
+
+The Python extension supported navigation across Flask routes and template
+includes. The integrated terminal was used to install dependencies from
+\texttt{requirements.txt}, start the server on port~5004, run Cricsheet import
+and audit scripts, and test LAN multiplayer joins. Multi-file search made it
+straightforward to align a database field change with its presentation in both
+a Python route and an arena template.
+
+\subsection{Git and Version Control}
+\label{sec:git}
+
+Git \cite{git2024} recorded the evolution of the prototype from early player
+search through ML prediction cards, simulation, Power BI exports, IPL 2026 pool
+integration, data-quality audits, and multiplayer auction rooms. Commits were
+kept small and descriptive so that feature additions and bug fixes remained
+traceable for thesis review.
+
+A \texttt{.gitignore} file excluded the virtual environment, local
+\texttt{.env} credentials, generated multiplayer room JSON, transient simulation
+state, and large regenerated datasets that scripts can rebuild. The PostgreSQL
+database itself was not version-controlled; reproducibility relied on documented
+import scripts and \texttt{requirements.txt}. A primary branch held the
+demo-ready application, with short-lived branches used only for larger features
+such as multiplayer support before merging after local testing.
+
+% -----------------------------------------------------------------------------
+\section{Technology Integration}
+\label{sec:tech-integration}
+
+\subsection{Layered integration model}
+\label{sec:layers}
+
+The system integrates four cooperating layers:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Data layer}---PostgreSQL (\texttt{Thesis}) holds cleaned player
+    rows derived from Cricsheet ball-by-ball processing and auction metadata
+    \cite{cricsheet2025}.
+    \item \textbf{Analytics layer}---the saved Gradient Boosting model and
+    comparable-player search produce fair-value estimates in crores
+    \cite{friedman2001greedy,pedregosa2011scikit}.
+    \item \textbf{Application layer}---Flask orchestrates reads, inference, IPL
+    rule checks, simulation, and multiplayer rooms \cite{flask2024}.
+    \item \textbf{Presentation layer}---browser templates and Power BI dashboards
+    visualise the same underlying records \cite{powerbi2024}.
+\end{enumerate}
+
+\subsection{Data-to-database integration}
+\label{sec:data-db}
+
+Cricsheet JSON is converted offline into career and recent-form indicators
+\cite{cricsheet2025}. Thesis utilities harmonise names, audit roles and batting
+hands, and load rows into \texttt{web\_player\_stats}. Corrections propagate
+automatically to the next web prediction, simulation lot, and Power BI export
+after refresh---avoiding parallel spreadsheets with conflicting numbers.
+
+\subsection{Machine learning and web integration}
+\label{sec:ml-web}
+
+The web tier loads the model at startup and applies the same eleven features used
+in training. \texttt{player\_valuation.py} blends regression output with
+comparable-player anchoring and previous-sale context where available. Optional
+Ollama scout notes \cite{ollama2024} supplement numeric output when a local
+language model is reachable; otherwise the interface remains ML-only.
+
+\subsection{Business intelligence integration}
+\label{sec:bi-integration}
+
+Power BI connects through PostgreSQL tables (for example
+\texttt{powerbi\_player\_predictions}) and CSV export routes exposed by Flask
+\cite{powerbi2024}. The web app can be demonstrated live while dashboards
+support offline exploration of valuations, roles, and pool composition.
+
+\begin{table}[htbp]
+\centering
+\caption{Technology integration matrix.}
+\label{tab:integration}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{From} & \textbf{To} & \textbf{Mechanism} & \textbf{Example} \\
+\midrule
+Cricsheet scripts & PostgreSQL & Batch load & \texttt{web\_player\_stats} \\
+PostgreSQL & Flask & SQLAlchemy & Player lookup \\
+PostgreSQL & Power BI & Table / CSV & Prediction dashboards \\
+ML model (joblib) & Flask & Startup load & Fair price on profile \\
+Flask & Browser & Jinja2 + CSS & Auction arena UI \\
+Browser & Flask & JSON POST/GET & Bid and poll endpoints \\
+Rules module & Both auction modes & Python import & Purse and increments \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\section{Application of the Model to the IPL 2026 Auction Dataset}
+\label{sec:ipl2026-application}
+
+To evaluate whether the valuation framework generalises beyond the original
+thesis pool, an \textbf{IPL 2026 mega-auction dataset} was incorporated during
+development. The purpose was \emph{not} to retrain the Gradient Boosting model on
+2026 outcomes, but to assess whether performance--price relationships learned
+from historical sold prices still yield useful fair-value estimates when applied
+to a new player list---a deployment scenario aligned with prior IPL auction
+research \cite{rani2020prediction,kalgotra2014predictive,das2021hedonic}.
+
+The 2026 source material includes player names, roles, batting and bowling
+styles, auction sets, reserve (base) prices, and related catalogue fields from
+the official-style auction workbook. Records were imported through
+\texttt{auction\_2026\_pool.py} and linked to PostgreSQL without altering the
+core \textbf{150-player} thesis pool used for model training.
+
+Integration followed four steps:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Ingestion}---2026 rows were loaded and flagged (for example
+    \texttt{is\_ipl\_2026}) for separate browsing.
+    \item \textbf{Alignment}---names and roles were mapped to the same registry
+    used for Cricsheet-derived statistics.
+    \item \textbf{Feature alignment}---for players with verified IPL ball-by-ball
+    history, the same eleven features used at training time were drawn from the
+    database \cite{cricsheet2025,pedregosa2011scikit}.
+    \item \textbf{Inference}---the saved model was applied through the existing
+    prediction pipeline; outputs were expressed in crore rupees.
+\end{enumerate}
+
+A deliberate \textbf{conditional prediction policy} was applied: for entrants
+without measurable IPL ball-by-ball history, the web interface shows auction
+metadata (set, role, hand, bowling type, base price) but withholds ML fair
+value, because a performance-based estimate would lack evidential support. Where
+Cricsheet IPL history exists, predictions appear in the same format as for the
+thesis pool. This mirrors the rigour expected in sports analytics literature,
+where model coverage is bounded by data availability \cite{passi2018cricket}.
+
+Where both reserve price and ML output exist, analysts can compare base price
+with model fair value to explore possible under- or over-valuation relative to
+historical performance---an exploratory aid consistent with hedonic and
+regression studies of IPL auctions \cite{rastogi2009pricing,rastogi2017worth}.
+Such comparisons are planning tools, not forecasts of hammer prices, which also
+depend on purse pressure and live bidding dynamics \cite{iplregulations2025}.
+
+Overall, applying the trained model to the 2026 list demonstrates architectural
+extensibility: one database, one web application, and one export path can
+absorb a new auction cycle without retraining, while clearly marking where
+statistical prediction is and is not justified.
+
+% =============================================================================
+\chapter{Conclusion and Future Scope}
+\label{ch:conclusion}
+
+% -----------------------------------------------------------------------------
+\section{Introduction}
+\label{sec:ch8-intro}
+
+This chapter concludes the research on \textbf{performance-based prediction of
+IPL player auction prices} using machine learning, integrated with an interactive
+web application and business intelligence dashboards. The work was motivated by
+the growing financial scale of the Indian Premier League and the need for
+transparent, data-driven decision support during player auctions
+\cite{iplregulations2025,kalgotra2014predictive}. Earlier chapters established
+the problem context, reviewed related literature, described data and methodology,
+presented system design, and reported results. Here the contributions are
+summarised, objectives revisited, limitations stated, and future directions
+outlined.
+
+% -----------------------------------------------------------------------------
+\section{Summary of the Work}
+\label{sec:ch8-summary}
+
+The study proposed and implemented an integrated framework linking \textbf{verified
+IPL career statistics}, a \textbf{machine learning valuation model}, and
+\textbf{user-facing analytical tools} for auction-related decision making.
+
+At the data layer, performance indicators were derived primarily from
+\textbf{Cricsheet} ball-by-ball records \cite{cricsheet2025}, supplemented by
+auction metadata and a curated registry of player identities, batting hands,
+bowling styles, and roles. Career aggregates---matches, runs, wickets, strike
+rate, economy, recent three-season form, consistency, age, and inactivity---were
+stored in PostgreSQL \cite{postgresql2024}.
+
+At the modelling layer, a \textbf{Gradient Boosting Regressor}
+\cite{friedman2001greedy,pedregosa2011scikit} was trained on eleven
+performance-related features to estimate fair auction value for a defined thesis
+pool of \textbf{150 players}. Predictions were refined through comparable-player
+anchoring, previous-sale context, and optional Ollama scout text \cite{ollama2024}.
+
+At the application layer, a Flask web system provided player price prediction,
+live auction simulation with CPU strategies and ML insights, multiplayer rooms
+over LAN, and Power BI integration \cite{flask2024,powerbi2024}. An
+\textbf{IPL 2026 player pool} (369 listed players) was added with conditional ML
+as described in Section~\ref{sec:ipl2026-application}.
+
+% -----------------------------------------------------------------------------
+\section{Objectives Revisited}
+\label{sec:ch8-objectives}
+
+Table~\ref{tab:objectives} revisits the research objectives stated in Chapter~1.
+
+\begin{table}[htbp]
+\centering
+\caption{Research objectives and outcomes.}
+\label{tab:objectives}
+\small
+\begin{tabular}{@{}p{5.5cm}p{8.5cm}@{}}
+\toprule
+\textbf{Objective} & \textbf{Outcome} \\
+\midrule
+Collect and preprocess IPL player and auction data &
+Achieved: Cricsheet processing, auction imports, role audits \cite{cricsheet2025}. \\
+Identify relevant prediction features &
+Achieved: eleven features used consistently in training, web, and BI. \\
+Develop and evaluate an ML valuation model &
+Achieved: Gradient Boosting on sanitised sold prices \cite{friedman2001greedy}. \\
+Implement a web application for prediction and simulation &
+Achieved: Flask search, profiles, simulation, multiplayer \cite{flask2024}. \\
+Visualise results through business intelligence &
+Achieved: Power BI via PostgreSQL and CSV exports \cite{powerbi2024}. \\
+Extend to IPL 2026 auction context &
+Partially achieved: conditional ML and metadata; full sold-price coverage pending. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The core scientific and engineering objectives were met. The 2026 extension
+shows architectural scalability while underscoring that \textbf{prediction quality
+depends on underlying statistical evidence}.
+
+% -----------------------------------------------------------------------------
+\section{Key Findings and Contributions}
+\label{sec:ch8-findings}
+
+\textbf{Performance metrics predict auction value.} Career volume, efficiency, and
+recent form contribute materially to fair-value estimates, consistent with IPL
+auction research \cite{rani2020prediction,rastogi2017worth}.
+
+\textbf{Data quality is prerequisite.} Incorrect roles or inflated statistics from
+noisy sources undermine trust and model inputs---a lesson emphasised in cricket
+analytics work \cite{passi2018cricket}.
+
+\textbf{Integrated delivery increases utility.} Profiles, comparables, simulation,
+and dashboards support interpretation beyond a single crores figure
+\cite{kalgotra2014predictive}.
+
+\textbf{Simulation exposes market dynamics.} Purse limits, squad composition, and
+team biases illustrate gaps between fair value and clearing price
+\cite{iplregulations2025}.
+
+\textbf{Conditional 2026 prediction is methodologically sound.} Withholding ML for
+players without IPL ball-by-ball history avoids misleading valuations.
+
+\textbf{Contributions} include a Cricsheet-centred IPL valuation pipeline, a
+deployed web prototype, a Power BI--ready export layer, and a dual-pool
+architecture preserving backward compatibility.
+
+% -----------------------------------------------------------------------------
+\section{Limitations}
+\label{sec:ch8-limitations}
+
+\begin{enumerate}[leftmargin=*]
+    \item The model rests on sold-price observations for the 150-player thesis
+    pool; richer multi-season training would improve generalisation
+    \cite{hastie2009elements}.
+    \item Leadership, brand value, and interpersonal bidding are only partly
+    approximated in simulation.
+    \item Complete official 2026 sold-price data are not uniformly available in
+    the source workbook.
+    \item Many mega-auction entrants lack IPL ball-by-ball records, limiting ML
+    coverage by design.
+    \item Gradient Boosting offers internal feature importance but not per-player
+    explanations; SHAP \cite{lundberg2017shap} is noted for future work.
+    \item The prototype runs locally without production security or cloud scale.
+\end{enumerate}
+
+% -----------------------------------------------------------------------------
+\section{Future Scope}
+\label{sec:ch8-future}
+
+Future work may incorporate multi-season training with time-aware validation;
+ensemble methods such as XGBoost and LightGBM; SHAP or LIME explainability
+\cite{lundberg2017shap}; live auction feeds; post-auction predicted-vs-actual
+analysis for 2026; squad optimisation under salary-cap constraints; and
+containerised cloud deployment.
+
+% -----------------------------------------------------------------------------
+\section{Concluding Remarks}
+\label{sec:ch8-conclude}
+
+The Indian Premier League has become a data-rich, high-stakes talent market.
+This thesis demonstrated that machine learning grounded in verified ball-by-ball
+performance \cite{cricsheet2025,friedman2001greedy} can produce meaningful
+fair-value estimates when embedded in an interactive web platform
+\cite{flask2024} and business intelligence dashboards \cite{powerbi2024}. The
+2026 extension shows how the same architecture accommodates new auction cycles
+while respecting strict rules about when statistical prediction is justified.
+
+In conclusion, \textbf{performance-based ML valuation is a viable and extensible
+approach} for IPL auction analysis within the constraints of this study. The
+prototype serves as proof of concept for franchise-style analytics and a
+foundation for future work in sports economics and predictive modelling in
+professional T20 cricket.
+
+% =============================================================================
+% Bibliography
+% =============================================================================
+\bibliographystyle{plainnat}
+\bibliography{thesis_references}
+
+\end{document}

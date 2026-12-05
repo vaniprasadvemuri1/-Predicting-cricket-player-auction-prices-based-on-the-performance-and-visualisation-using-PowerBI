@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auction Setup | IPL Simulator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700;800&family=Oswald:wght@500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="broadcast-theme auction-landing">
+    <div class="auction-page-bg" aria-hidden="true">
+        <img class="auction-bg-trophy" src="{{ url_for('static', filename='img/ipl-trophy.png') }}" alt="">
+        <div class="auction-bg-overlay"></div>
+        <img class="auction-bg-logo" src="{{ url_for('static', filename='img/ipl-logo.png') }}" alt="">
+    </div>
+
+    <div class="setup-container">
+        <header class="setup-header">
+            <h1><i class="fa-solid fa-cricket-bat-ball"></i> STRATEGY WAR ROOM</h1>
+            <p>Select your franchise and enter the auction arena.</p>
+        </header>
+
+        <form action="/simulation/start" method="POST" class="setup-form">
+            <div class="team-grid">
+                {% for team in ipl_teams %}
+                <label class="team-card">
+                    <input type="radio" name="team" value="{{ team.code }}" required {% if loop.first %}checked{% endif %}>
+                    <div class="team-content">
+                        <img src="{{ team.logo }}"
+                             alt="{{ team.name }}"
+                             loading="lazy"
+                             referrerpolicy="no-referrer"
+                             data-fallback="{{ team.fallback }}"
+                             onerror="if(this.dataset.fallback && this.src!==this.dataset.fallback){this.src=this.dataset.fallback;}else{this.style.display='none';this.nextElementSibling?.classList.add('show');}">
+                        <span class="team-logo-fallback" aria-hidden="true">{{ team.code }}</span>
+                        <h3>{{ team.code }}</h3>
+                    </div>
+                </label>
+                {% endfor %}
+            </div>
+
+            <div class="budget-section">
+                <label>Starting Purse (₹ Cr)</label>
+                <input type="number" name="budget" value="120.0" readonly style="opacity: 0.7; cursor: not-allowed;">
+            </div>
+
+            <p class="setup-export-note">
+                <a href="/multi/" class="setup-export-link">
+                    <i class="fa-solid fa-users"></i> Multiplayer (separate laptops)
+                </a>
+                <span>— create a room code; friends join on the same Wi‑Fi.</span>
+            </p>
+
+            <p class="setup-export-note">
+                <a href="/export/powerbi-players" class="setup-export-link">
+                    <i class="fa-solid fa-file-csv"></i> Export predictions for Power BI
+                </a>
+                <span>— download all 150 players with ML prices and roles before the auction starts.</span>
+            </p>
+
+            <button type="submit" class="start-btn">
+                ENTER AUCTION <i class="fa-solid fa-cricket-bat-ball"></i>
+            </button>
+        </form>
+    </div>
+</body>
+</html>

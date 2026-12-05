@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Room {{ room.code }} | Lobby</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="broadcast-theme {% if view.is_host %}multi-host-lobby{% else %}multi-guest-lobby{% endif %}">
+    <div class="setup-container multi-lobby-wrap">
+
+        {% if view.is_host %}
+        <section class="host-share-card">
+            <h2><i class="fa-solid fa-share-nodes"></i> Invite friends</h2>
+            <p class="share-lead">Friends scan the QR or open the link — they pick name + team in one step.</p>
+            <div class="share-row">
+                <div class="share-qr">
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={{ join_url | urlencode }}"
+                         alt="Scan to join room {{ room.code }}" width="200" height="200">
+                    <p class="qr-caption">Scan on phone / laptop</p>
+                </div>
+                <div class="share-details">
+                    <p class="room-code-big">{{ room.code }}</p>
+                    <div class="join-link-box">
+                        <input type="text" id="join-url" value="{{ join_url }}" readonly onclick="this.select()">
+                        <button type="button" class="copy-btn" id="copy-btn"><i class="fa-solid fa-copy"></i> Copy link</button>
+                    </div>
+                    <p class="multi-hint" id="copy-toast" hidden>Link copied — send to friends!</p>
+                </div>
+            </div>
+        </section>
+        {% else %}
+        <section class="guest-wait-card">
+            <div class="guest-check"><i class="fa-solid fa-circle-check"></i></div>
+            <h2>You're in!</h2>
+            <p class="guest-team-line">Playing as <strong>{{ view.my_team }}</strong></p>
+            <p class="multi-hint">Waiting for the host to start the auction…</p>
+        </section>
+        {% endif %}
+
+        <div class="lobby-grid">
+            <section class="lobby-players">
+                <h2><i class="fa-solid fa-user-group"></i> In this room ({{ view.players|length }})</h2>
+                <ul id="player-list" class="lobby-player-list">
+                    {% for p in view.players %}
+                    <li class="{% if p.is_you %}is-you{% endif %}">
+                        <strong>{{ p.name }}</strong>
+                        {% if p.is_host %}<span class="host-tag">Host</span>{% endif %}
+                        {% if p.team %}<span class="team-tag">{{ p.team }}</span>{% else %}<span class="pending-tag">Choosing team…</span>{% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                <p class="multi-hint" id="cpu-note">Unclaimed franchises = CPU.</p>
+            </section>
+
+            {% if view.is_host %}
+            <section class="lobby-pick">
+                <h2><i class="fa-solid fa-shield-halved"></i> Your franchise</h2>
+                <div class="team-grid" id="team-grid">
+                    {% for team in ipl_teams %}
+                    <label class="team-card {% if team.code in taken_teams and team.code != view.my_team %}is-taken{% endif %}">
+                        <input type="radio" name="team" value="{{ team.code }}"
+                               {% if team.code == view.my_team %}checked{% endif %}
+                               {% if team.code in taken_teams and team.code != view.my_team %}disabled{% endif %}>
+                        <div class="team-content">
+                            <img src="{{ team.logo }}" alt="{{ team.code }}" loading="lazy"
+                                 data-fallback="{{ team.fallback }}"
+                                 onerror="if(this.dataset.fallback){this.src=this.dataset.fallback}">
+                            <h3>{{ team.code }}</h3>
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+                <button type="button" id="start-btn" class="start-btn" disabled>
+                    Start auction <i class="fa-solid fa-play"></i>
+                </button>
+                <p class="multi-hint" id="start-hint">Pick your franchise to enable Start.</p>
+            </section>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        const roomCode = "{{ room.code }}";
+        const isHost = {{ 'true' if view.is_host else 'false' }};
+
+        const copyBtn = document.getElementById("copy-btn");
+        if (copyBtn) {
+            copyBtn.addEventListener("click", () => {
+                const el = document.getElementById("join-url");
+                navigator.clipboard.writeText(el.value).then(() => {
+                    const toast = document.getElementById("copy-toast");
+                    toast.hidden = false;
+                    setTimeout(() => { toast.hidden = true; }, 2500);
+                }).catch(() => {
+                    el.select();
+                });
+            });
+        }
+
+        if (isHost) {
+            document.querySelectorAll('#team-grid input[type=radio]').forEach(radio => {
+                radio.addEventListener('change', () => {
+                    const fd = new FormData();
+                    fd.append('team', radio.value);
+                    fetch(`/multi/room/${roomCode}/pick-team`, { method: 'POST', body: fd })
+                        .then(r => r.json())
+                        .then(data => {
+                            if (data.status !== 'ok') alert(data.message || 'Could not pick team');
+                            else refreshLobby();
+                        });
+                });
+            });
+
+            document.getElementById('start-btn').addEventListener('click', () => {
+                const btn = document.getElementById('start-btn');
+                const hint = document.getElementById('start-hint');
+                btn.disabled = true;
+                const prev = btn.innerHTML;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Starting…';
+                fetch(`/multi/room/${roomCode}/start`, { method: 'POST' })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.redirect) {
+                            hint.textContent = 'Auction starting…';
+                            window.location.href = data.redirect;
+                            return;
+                        }
+                        alert(data.message || 'Could not start auction');
+                        btn.disabled = false;
+                        btn.innerHTML = prev;
+                    })
+                    .catch(() => {
+                        alert('Network error — try Start again.');
+                        btn.disabled = false;
+                        btn.innerHTML = prev;
+                    });
+            });
+        }
+
+        function refreshLobby() {
+            fetch(`/multi/room/${roomCode}/poll`)
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.view) return;
+                    const v = data.view;
+                    document.getElementById('player-list').innerHTML = v.players.map(p => `
+                        <li class="${p.is_you ? 'is-you' : ''}">
+                            <strong>${p.name}</strong>
+                            ${p.is_host ? '<span class="host-tag">Host</span>' : ''}
+                            ${p.team ? `<span class="team-tag">${p.team}</span>` : '<span class="pending-tag">Choosing team…</span>'}
+                        </li>`).join('');
+                    document.getElementById('cpu-note').textContent =
+                        `${v.cpu_teams.length} CPU team(s): ${v.cpu_teams.join(', ') || 'none'}`;
+
+                    if (isHost) {
+                        const btn = document.getElementById('start-btn');
+                        const hint = document.getElementById('start-hint');
+                        btn.disabled = !v.can_start;
+                        hint.textContent = v.start_blocked_reason || 'Ready to start.';
+                    }
+                    if (v.phase === 'auction') {
+                        window.location.href = `/multi/room/${roomCode}/arena`;
+                    }
+                });
+        }
+
+        setInterval(refreshLobby, 2000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multiplayer Auction | IPL</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="broadcast-theme auction-landing">
+    <div class="auction-page-bg" aria-hidden="true">
+        <img class="auction-bg-trophy" src="{{ url_for('static', filename='img/ipl-trophy.png') }}" alt="">
+        <div class="auction-bg-overlay"></div>
+        <img class="auction-bg-logo" src="{{ url_for('static', filename='img/ipl-logo.png') }}" alt="">
+    </div>
+    <div class="setup-container multi-setup">
+        <header class="setup-header">
+            <h1><i class="fa-solid fa-users"></i> MULTIPLAYER AUCTION</h1>
+            <p>Each friend opens this page on their own laptop — same Wi‑Fi, same room code.</p>
+        </header>
+
+        {% if error %}
+        <p class="multi-error"><i class="fa-solid fa-circle-exclamation"></i> {{ error }}</p>
+        {% endif %}
+
+        <div class="multi-panels">
+            <section class="multi-panel">
+                <h2>Create room</h2>
+                <p class="multi-hint">You become the host. Share the room code with friends.</p>
+                <form action="{{ url_for('multiplayer.multi_create') }}" method="POST" class="setup-form">
+                    <label>Your name</label>
+                    <input type="text" name="display_name" placeholder="e.g. Vani" required maxlength="40">
+                    <button type="submit" class="start-btn">Create room <i class="fa-solid fa-plus"></i></button>
+                </form>
+            </section>
+
+            <section class="multi-panel">
+                <h2>Join room</h2>
+                <p class="multi-hint">Open the link the host shared, or enter the room code here.</p>
+                <form action="{{ url_for('multiplayer.multi_join') }}" method="POST" class="setup-form">
+                    <label>Room code</label>
+                    <input type="text" name="code" value="{{ join_code }}" placeholder="AB12CD" required maxlength="6" style="text-transform:uppercase; letter-spacing:0.2em; font-weight:700;">
+                    <label>Your name</label>
+                    <input type="text" name="display_name" placeholder="e.g. Rahul" required maxlength="40">
+                    <button type="submit" class="start-btn multi-join-btn">Join room <i class="fa-solid fa-right-to-bracket"></i></button>
+                </form>
+            </section>
+        </div>
+
+        <p class="setup-export-note">
+            <a href="/simulation/setup" class="setup-export-link">Single-player auction</a>
+            <span>— play alone vs CPU on one machine.</span>
+        </p>
+    </div>
+</body>
+</html>

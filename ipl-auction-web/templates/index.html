@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPL Auction Analytics</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="broadcast-theme auction-landing">
+    <div class="auction-page-bg" aria-hidden="true">
+        <img class="auction-bg-trophy" src="{{ url_for('static', filename='img/ipl-trophy.png') }}" alt="">
+        <div class="auction-bg-overlay"></div>
+        <img class="auction-bg-logo" src="{{ url_for('static', filename='img/ipl-logo.png') }}" alt="">
+    </div>
+
+    <header class="bc-main-nav">
+        <div class="bc-wrap bc-nav-inner">
+            <a href="/" class="bc-brand">
+                <span class="bc-brand-mark"><i class="fa-solid fa-cricket-bat-ball"></i></span>
+                <span class="bc-brand-text">IPL <strong>AUCTION</strong></span>
+            </a>
+            <nav class="bc-nav-links">
+                <a href="/" class="bc-nav-link active">Predictor</a>
+                <a href="/simulation/setup" class="bc-nav-link">Auction Room</a>
+                <a href="/multi/" class="bc-nav-link">Multiplayer</a>
+            </nav>
+        </div>
+    </header>
+
+    <section class="bc-carousel-strip">
+        <div class="bc-wrap">
+            <p class="bc-carousel-label">Quick picks</p>
+            <div class="bc-carousel" id="playerCarousel">
+                {% for card in scoutboard %}
+                <button type="button" class="bc-chip bc-ring-{{ loop.index0 % 3 }}" data-player="{{ card.name }}" title="Open {{ card.name }}">
+                    <span class="bc-chip-photo">
+                        <img src="{{ card.image_url }}" alt="{{ card.name }}" loading="lazy" referrerpolicy="no-referrer"
+                             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                        <span class="bc-chip-initials">{{ card.name.split()[0][0] }}{{ card.name.split()[-1][0] }}</span>
+                    </span>
+                    <span class="bc-chip-label">{{ card.name.split()[-1] }}</span>
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <section class="bc-search-section bc-search-section--prominent">
+        <div class="bc-wrap">
+            <div class="bc-search-panel">
+                <label class="bc-search-title" for="poolSelect">Player pool</label>
+                <div class="bc-pool-row">
+                    <select id="poolSelect" class="bc-pool-select" aria-label="Choose player pool">
+                        <option value="thesis" selected>Thesis auction pool (150 players)</option>
+                        <option value="2026">IPL 2026 mega auction ({{ players_2026|length }})</option>
+                    </select>
+                </div>
+                <label class="bc-search-title" for="playerSelect">Find a player</label>
+                <div class="bc-search-row">
+                    <div class="bc-search-field">
+                        <select id="playerSelect" aria-label="Search players">
+                            <option value=""></option>
+                            {% for player in players %}
+                            <option value="{{ player }}">{{ player }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="button" onclick="goToPlayerPage()" class="bc-btn-primary analyze-btn">
+                        Analyze <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+                <p class="bc-search-hint" id="poolHint">Type to search — thesis pool: {{ players_thesis|length }} players. Switch pool for IPL 2026 auction list.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="bc-hero-split">
+        <div class="bc-hero-copy">
+            <p class="bc-eyebrow">Player valuation</p>
+            <h1>Predict fair IPL auction value in crores.</h1>
+            <p class="bc-lead">
+                View career stats, market comparables, and a machine-learning fair value estimate
+                for any player in the auction pool. Live multiplayer follows official IPL
+                purse (₹120 Cr), squad (25 max, 8 overseas), and bid increments.
+            </p>
+            <div class="bc-hero-stats">
+                <div><strong>150</strong><span>Players</span></div>
+                <div><strong>11</strong><span>ML features</span></div>
+                <div><strong>3Y</strong><span>Form window</span></div>
+            </div>
+            <div class="bc-hero-actions">
+                <a href="/multi/" class="bc-btn-primary bc-hero-play-btn">
+                    <i class="fa-solid fa-play"></i> Play live auction
+                </a>
+                <a href="/simulation/setup" class="bc-btn-secondary-link">Solo vs CPU</a>
+            </div>
+            <p class="bc-export-note">
+                <a href="/export/powerbi-players" class="bc-export-link">
+                    <i class="fa-solid fa-file-csv"></i> Download Power BI CSV
+                </a>
+                — all 150 players with verified ML predictions and roles (no auction needed).
+            </p>
+        </div>
+        <div class="bc-hero-visual">
+            {% if scoutboard %}
+            <img src="{{ scoutboard[0].image_url }}" alt="{{ scoutboard[0].name }}" class="bc-hero-img" loading="eager" referrerpolicy="no-referrer"
+                 data-fallbacks="{{ scoutboard[0].image_fallbacks|join('|') }}"
+                 onerror="if(this.dataset.fallbacks){const q=this.dataset.fallbacks.split('|').filter(Boolean);if(q.length){this.src=q.shift();this.dataset.fallbacks=q.join('|');return;}}this.classList.add('bc-hero-fallback');">
+            <div class="bc-hero-caption">
+                <span class="bc-hero-caption-tag">Featured</span>
+                <strong>{{ scoutboard[0].name }}</strong>
+                <p>{{ scoutboard[0].caption }}</p>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <footer class="bc-footer">
+        <div class="bc-wrap">
+            <p>IPL Auction Analytics — decision support for player valuation and auction simulation.</p>
+        </div>
+    </footer>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script>
+        const playersByPool = {
+            thesis: {{ players_thesis|tojson }},
+            "2026": {{ players_2026|tojson }}
+        };
+        const players2026Meta = {{ players_2026_index|tojson }};
+        const metaByName2026 = Object.fromEntries(
+            (players2026Meta || []).map(p => [p.name, p])
+        );
+
+        function format2026Option(name) {
+            const m = metaByName2026[name];
+            if (!m) return name;
+            const mlCls = m.has_ipl_stats ? 'bc-ml-tag--ready' : 'bc-ml-tag--nodata';
+            const mlLabel = m.has_ipl_stats ? 'ML' : 'No data';
+            const set = m.set_code ? `<span class="bc-set-tag">${m.set_code}</span>` : '';
+            const role = m.auction_role ? `<span class="bc-role-tag">${m.auction_role}</span>` : '';
+            return $(`<span class="bc-player-option"><span class="bc-player-name">${name}</span>${set}${role}<span class="bc-ml-tag ${mlCls}">${mlLabel}</span></span>`);
+        }
+
+        function currentPool() {
+            return ($('#poolSelect').val() || 'thesis');
+        }
+
+        function repopulatePlayers() {
+            const pool = currentPool();
+            const list = playersByPool[pool] || [];
+            const $sel = $('#playerSelect');
+            const prev = $sel.val();
+            $sel.empty().append(new Option('', '', false, false));
+            list.forEach(name => $sel.append(new Option(name, name)));
+            if (prev && list.includes(prev)) {
+                $sel.val(prev).trigger('change.select2');
+            } else {
+                $sel.val(null).trigger('change.select2');
+            }
+            const hint = document.getElementById('poolHint');
+            if (hint) {
+                hint.textContent = pool === '2026'
+                    ? `IPL 2026 mega auction — ${list.length} players. ML prediction when Cricsheet IPL stats exist; otherwise no data.`
+                    : `Thesis pool — ${list.length} players with Cricsheet-verified career stats.`;
+            }
+        }
+
+        function goToPlayerPage() {
+            const player = ($('#playerSelect').val() || '').trim();
+            const pool = currentPool();
+            if (player) {
+                let url = '/player/' + encodeURIComponent(player);
+                if (pool === '2026') url += '?pool=2026';
+                window.location.href = url;
+            } else {
+                alert('Please select a player to analyze.');
+            }
+        }
+
+        function openPlayer(name) {
+            let url = '/player/' + encodeURIComponent(name);
+            if (currentPool() === '2026') url += '?pool=2026';
+            window.location.href = url;
+        }
+
+        document.querySelectorAll('.bc-chip[data-player]').forEach(btn => {
+            btn.addEventListener('click', () => openPlayer(btn.dataset.player));
+        });
+
+        $(document).ready(function() {
+            $('#playerSelect').select2({
+                placeholder: 'Search player — e.g. Kohli, Bumrah, Conway…',
+                allowClear: true,
+                width: '100%',
+                minimumResultsForSearch: 0,
+                dropdownParent: $('.bc-search-panel'),
+                templateResult: function(data) {
+                    if (!data.id || currentPool() !== '2026') return data.text;
+                    return format2026Option(data.id);
+                },
+                templateSelection: function(data) {
+                    if (!data.id || currentPool() !== '2026') return data.text;
+                    const m = metaByName2026[data.id];
+                    if (!m) return data.text;
+                    const tag = m.has_ipl_stats ? 'ML' : 'No data';
+                    return data.id + (m.set_code ? ` · ${m.set_code}` : '') + ` · ${tag}`;
+                },
+            });
+
+            $('#poolSelect').on('change', repopulatePlayers);
+
+            $('#playerSelect').on('select2:select', function() {
+                goToPlayerPage();
+            });
+        });
+    </script>
+</body>
+</html>

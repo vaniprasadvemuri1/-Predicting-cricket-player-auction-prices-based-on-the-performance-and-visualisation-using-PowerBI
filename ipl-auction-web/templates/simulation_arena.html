@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Arena - Mega Auction</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700;800&family=Oswald:wght@500;700;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='player_details.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body class="arena-theme player-page-theme" data-user-team="{{ state.user_team }}">
+    
+    <div class="arena-container">
+        
+        <!-- LEFT: Player on Auction -->
+        <div class="player-stage">
+            <div class="arena-banner">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Pat_Cummins_2019.jpg/640px-Pat_Cummins_2019.jpg"
+                     alt="IPL Arena" loading="lazy" referrerpolicy="no-referrer">
+            </div>
+            <div class="stage-header">
+                <div class="live-badge">🔴 IPL LIVE AUCTION</div>
+                <div class="team-purse-wrap">
+                    {% if user_team_logo %}
+                    <img class="user-team-logo" src="{{ user_team_logo }}" alt="{{ state.user_team }}"
+                         referrerpolicy="no-referrer"
+                         data-fallback="{{ user_team_logo_fallback }}"
+                         onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback;}">
+                    {% endif %}
+                    <div class="team-purse">
+                        {{ state.user_team }} Purse: <span id="user-purse">₹{{ state.user_budget }} Cr</span>
+                    </div>
+                </div>
+            </div>
+            <div class="auction-meta-row">
+                <span class="meta-pill"><i class="fa-solid fa-calendar-days"></i> {{ state.auction_season or 'IPL 2026' }}</span>
+                <span class="meta-pill"><i class="fa-solid fa-users"></i> Player {{ state.players_processed or 0 }} / {{ state.total_player_pool or 0 }}</span>
+                <span class="meta-pill"><i class="fa-solid fa-list-check"></i> Remaining {{ state.available_players|length }}</span>
+            </div>
+
+            {% if state.current_player %}
+            <div id="player-card">
+                {% set p = state.current_player %}
+                {% set arena_mode = true %}
+                {% set base_price_cr = p.base_price %}
+                {% include 'partials/player_predict_card.html' %}
+
+                <div class="auction-bid-stack {% if state.current_status != 'ongoing' %}is-resolved{% endif %}" id="auction-bid-stack">
+                    <div class="current-bid-display" id="current-bid-display">
+                        <label class="bid-label">{% if state.current_status == 'ongoing' %}Current Bid{% else %}Final Price{% endif %}</label>
+                        <div class="bid-amount" id="current-bid-amount">₹ {{ state.current_bid }} Cr</div>
+                        <div class="bid-holder" id="current-bid-holder">{{ state.current_bidder }}</div>
+                    </div>
+
+                    <div id="status-text" class="status-message {% if state.current_status != 'ongoing' %}is-hidden{% endif %}">
+                        Waiting for your move...
+                    </div>
+
+                    <div id="sold-stamp" class="sold-stamp" hidden aria-hidden="true">SOLD</div>
+                    <div id="unsold-stamp" class="unsold-stamp" hidden aria-hidden="true">UNSOLD</div>
+
+                    {% if state.current_status == 'ongoing' %}
+                    <div class="action-controls" id="action-controls">
+                        <button onclick="placeBid()" class="bid-btn" id="bid-btn">
+                            BID <span id="next-bid-amount">₹ {{ "%.2f"|format(state.current_bid + 0.2) }} Cr</span>
+                        </button>
+                        <button onclick="passPlayer()" class="pass-btn" id="pass-btn">
+                            PASS
+                        </button>
+                    </div>
+                    {% else %}
+                    <div class="result-screen" id="result-screen">
+                        <p class="result-outcome" id="result-outcome">
+                            {% if state.current_status == 'sold' %}
+                            Sold to <strong>{{ state.current_bidder }}</strong> for <strong>₹{{ state.current_bid }} Cr</strong>
+                            {% else %}
+                            No buyer — player returns to the unsold pool
+                            {% endif %}
+                        </p>
+                        <h2 class="result-status {{ state.current_status }}">{{ state.current_status|upper }}</h2>
+                        <div class="result-actions">
+                            <button onclick="nextPlayer()" class="next-player-btn">Next Player <i class="fa-solid fa-arrow-right"></i></button>
+                            {% if state.sold_players|length > 0 %}
+                            <a href="/simulation/export" class="next-player-btn export-btn">
+                                <i class="fa-solid fa-file-csv"></i> Export Data
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% else %}
+            <div class="waiting-screen">
+                <h2>Auction Paused</h2>
+                <button onclick="nextPlayer()" class="next-player-btn">Bring Next Player</button>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- RIGHT: Live Feed & Squad -->
+        <div class="right-panel">
+            <div class="auction-feed">
+                <div class="feed-header">
+                    <i class="fa-solid fa-list-ul"></i> AUCTION LOG
+                </div>
+                <div class="feed-messages" id="feed-messages">
+                    {% for msg in state.auction_history %}
+                    <div class="feed-msg {{ 'user-msg' if 'You' in msg else 'sys-msg' }}">
+                        {{ msg | safe }}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="squad-panel">
+                <div class="feed-header">
+                    <i class="fa-solid fa-users"></i> MY SQUAD ({{ state.sold_players|selectattr('winner', 'equalto', 'You')|list|length }})
+                </div>
+                <div class="squad-list">
+                    {% for p in state.sold_players if p.winner == 'You' or p.winner == state.user_team %}
+                    <div class="squad-item">
+                        <span class="squad-name">{{ p.name }}</span>
+                        <span class="squad-price">₹{{ p.price }} Cr</span>
+                    </div>
+                    {% else %}
+                    <div class="empty-squad">No players bought yet.</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="squad-panel">
+                <div class="feed-header">
+                    <i class="fa-solid fa-wallet"></i> LEAGUE PURSE TRACKER
+                </div>
+                <div class="squad-list">
+                    <div class="squad-item">
+                        <span class="squad-name">{{ state.user_team }} (You)</span>
+                        <span class="squad-price">₹{{ state.user_budget }} Cr</span>
+                    </div>
+                    {% for team, budget in state.cpu_budgets.items() %}
+                    <div class="squad-item">
+                        <span class="squad-name">{{ team }}</span>
+                        <span class="squad-price">₹{{ budget }} Cr</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="squad-panel upcoming-player-stack">
+                <div class="feed-header">
+                    <i class="fa-solid fa-layer-group"></i> UPCOMING PLAYER STACK
+                </div>
+                <div class="squad-list">
+                    {% for p in state.available_players[:12] %}
+                    <div class="squad-item">
+                        <span class="squad-name">{{ loop.index }}. {{ p }}</span>
+                        <span class="squad-price">Queued</span>
+                    </div>
+                    {% else %}
+                    <div class="empty-squad">No queued players left.</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="squad-panel">
+                <div class="feed-header">
+                    <i class="fa-solid fa-users-viewfinder"></i> ALL TEAMS - BOUGHT PLAYERS
+                </div>
+                <div class="squad-list">
+                    {% set all_teams = [state.user_team] + (state.cpu_budgets.keys()|list) %}
+                    {% for team in all_teams %}
+                    <div class="squad-item" style="display:block;">
+                        <div style="font-weight:700; margin-bottom:6px;">{{ team }}{% if team == state.user_team %} (You){% endif %}</div>
+                        {% set bought = [] %}
+                        {% for p in state.sold_players %}
+                            {% if (team == state.user_team and p.winner == 'You') or (p.winner == team) %}
+                                {% set _ = bought.append(p.name ~ ' (₹' ~ p.price ~ ' Cr)') %}
+                            {% endif %}
+                        {% endfor %}
+                        <div style="font-size:0.86rem; opacity:0.9;">
+                            {{ bought|join(', ') if bought else 'No buys yet.' }}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+
+
+
+    <script>
+        function resetPlayerPhotoDisplay(img) {
+            img.style.display = 'block';
+            const fb = document.getElementById('player-photo-fallback');
+            if (fb) fb.hidden = true;
+        }
+
+        function handlePlayerImageError(img) {
+            const chain = (img.dataset.fallbacks || '').split('|').filter(Boolean);
+            const tried = (img.dataset.tried || '').split('|').filter(Boolean);
+            while (chain.length) {
+                const next = chain.shift();
+                if (!next || tried.includes(next)) continue;
+                tried.push(next);
+                img.dataset.tried = tried.join('|');
+                img.src = next;
+                return;
+            }
+            img.onerror = null;
+            img.style.display = 'none';
+            const fb = document.getElementById('player-photo-fallback');
+            if (fb) {
+                fb.hidden = false;
+                fb.textContent = img.dataset.initials || '?';
+            }
+        }
+
+        (function applyTeamTheme() {
+            const team = document.body.dataset.userTeam;
+            const teamColors = {
+                CSK: '#fdb913',
+                MI: '#004ba0',
+                RCB: '#ec1c24',
+                KKR: '#3a225d',
+                GT: '#1c1c1c',
+                SRH: '#ff822a',
+                LSG: '#00a6e7',
+                DC: '#17479e',
+                RR: '#ea1a85',
+                PBKS: '#d71920'
+            };
+            const accent = teamColors[team] || '#d4af37';
+            document.documentElement.style.setProperty('--team-accent', accent);
+        })();
+
+        function scrollFeed() {
+            const feed = document.getElementById('feed-messages');
+            feed.scrollTop = feed.scrollHeight;
+        }
+        scrollFeed();
+
+        let autoResolveTimer = null;
+
+        function clearAutoResolveTimer() {
+            if (autoResolveTimer) {
+                clearTimeout(autoResolveTimer);
+                autoResolveTimer = null;
+            }
+        }
+
+        function scheduleAutoResolve() {
+            clearAutoResolveTimer();
+            autoResolveTimer = setTimeout(() => {
+                fetch('/simulation/pass', { method: 'POST' })
+                    .then(res => res.json())
+                    .then(data => updateUI(data))
+                    .catch(() => {});
+            }, 1600);
+        }
+
+        function placeBid() {
+            // Disable button immediately to prevent double clicks
+            const bidBtn = document.getElementById('bid-btn');
+            bidBtn.disabled = true;
+            bidBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Bidding...';
+            
+            fetch('/simulation/bid', { method: 'POST' })
+                .then(res => {
+                    if (!res.ok) {
+                        return res.text().then(text => { throw new Error(text) });
+                    }
+                    return res.json();
+                })
+                .then(data => updateUI(data))
+                .catch(err => {
+                    console.error("Bidding Error:", err);
+                    alert("Error placing bid: " + err.message);
+                    bidBtn.disabled = false;
+                    bidBtn.innerHTML = 'BID <span id="next-bid-amount">Error</span>';
+                });
+        }
+
+        function passPlayer() {
+            // Disable button immediately
+            const passBtn = document.getElementById('pass-btn');
+            passBtn.disabled = true;
+            passBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Processing...';
+            
+            fetch('/simulation/pass', { method: 'POST' })
+                .then(res => {
+                    if (!res.ok) {
+                        return res.text().then(text => { throw new Error(text) });
+                    }
+                    return res.json();
+                })
+                .then(data => updateUI(data))
+                .catch(err => {
+                    console.error("Pass Error:", err);
+                    alert("Error processing action: " + err.message);
+                    passBtn.disabled = false;
+                    passBtn.innerHTML = 'PASS';
+                });
+        }
+
+        function nextPlayer() {
+            window.location.href = "/simulation/next";
+        }
+
+        function askAI() {
+            const insightBox = document.getElementById('ai-insight-text');
+            const aiBtn = document.getElementById('ai-btn-icon');
+            
+            insightBox.innerText = "Analyzing player profile and market conditions...";
+            aiBtn.className = "fa-solid fa-circle-notch fa-spin";
+            
+            fetch('/simulation/ask_ai')
+                .then(res => res.json())
+                .then(data => {
+                    aiBtn.className = "fa-solid fa-robot";
+                    if(data.status === "error") {
+                        insightBox.innerHTML = `<span style="color: #e74c3c;">${data.message}</span>`;
+                    } else {
+                        // Simple markdown parsing for the AI report
+                        let formattedText = data.message
+                            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                            .replace(/\n/g, '<br>');
+                        insightBox.innerHTML = formattedText;
+                    }
+                })
+                .catch(err => {
+                    aiBtn.className = "fa-solid fa-robot";
+                    insightBox.innerHTML = `<span style="color: #e74c3c;">Connection to AI failed.</span>`;
+                });
+        }
+
+        function getStrategy() {
+            const btn = document.getElementById('strategy-btn');
+            const content = document.getElementById('strategy-content');
+            
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Loading...';
+            
+            fetch('/simulation/strategy')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.strategy) {
+                        content.style.display = 'block';
+                        content.innerHTML = '<strong>Strategy:</strong><ul>' + 
+                            data.strategy.map(s => `<li>${s}</li>`).join('') + 
+                            '</ul>';
+                        if (data.ml_insights) {
+                            applyMlInsights(data.ml_insights);
+                        }
+                        btn.innerHTML = '<i class="fa-solid fa-chess-knight"></i> Refresh Strategy';
+                    } else {
+                        btn.innerHTML = 'Strategy Unavailable';
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    btn.innerHTML = 'Error.';
+                });
+        }
+
+        function setAuctionResolved(kind) {
+            const stack = document.getElementById('auction-bid-stack');
+            const statusText = document.getElementById('status-text');
+            const actions = document.getElementById('action-controls');
+            const stamp = document.getElementById(kind === 'sold' ? 'sold-stamp' : 'unsold-stamp');
+            const bidLabel = document.querySelector('.bid-label');
+
+            if (stack) stack.classList.add('is-resolved');
+            if (statusText) statusText.classList.add('is-hidden');
+            if (actions) actions.style.display = 'none';
+            if (bidLabel) bidLabel.textContent = 'Final Price';
+            if (stamp) {
+                stamp.hidden = false;
+                stamp.removeAttribute('aria-hidden');
+            }
+        }
+
+        function updateUI(data) {
+            if (data.action === 'reload') {
+                window.location.reload();
+                return;
+            }
+
+            if (data.status === 'sold' || data.status === 'unsold') {
+                clearAutoResolveTimer();
+                setAuctionResolved(data.status);
+                setTimeout(() => window.location.reload(), 2000);
+                return;
+            }
+
+            if (data.status === 'error') {
+                alert(data.message);
+                return;
+            }
+
+            // Update Bid Display
+            document.getElementById('current-bid-amount').innerText = `₹ ${data.current_bid} Cr`;
+            document.getElementById('current-bid-holder').innerText = data.current_bidder;
+            
+            // Update Feed
+            const feed = document.getElementById('feed-messages');
+            if (data.new_messages) {
+                data.new_messages.forEach(msg => {
+                    const newMsg = document.createElement('div');
+                    newMsg.className = msg.includes('You') ? 'feed-msg user-msg' : 'feed-msg sys-msg';
+                    newMsg.innerHTML = msg;
+                    feed.appendChild(newMsg);
+                });
+                feed.scrollTop = feed.scrollHeight;
+            }
+
+            refreshMlInsights();
+
+            // Button Logic (only while auction is ongoing)
+            const bidBtn = document.getElementById('bid-btn');
+            const passBtn = document.getElementById('pass-btn');
+            const statusText = document.getElementById('status-text');
+            if (!bidBtn || !passBtn || !statusText) {
+                return;
+            }
+
+            if (data.current_bidder === 'You') {
+                // User is leading
+                bidBtn.disabled = true;
+                bidBtn.style.opacity = 0.5;
+                bidBtn.style.cursor = 'not-allowed';
+                bidBtn.innerHTML = 'BID <span id="next-bid-amount">-</span>';
+                
+                // Keep pass available, but auto-resolve so user needn't click claim.
+                passBtn.disabled = false;
+                passBtn.style.opacity = 1;
+                passBtn.style.cursor = 'pointer';
+                passBtn.innerText = 'PASS';
+                passBtn.style.backgroundColor = '';
+                passBtn.style.borderColor = '';
+                
+                statusText.classList.remove('is-hidden');
+                statusText.innerText = "You lead. Auto-resolving if no challenge...";
+                scheduleAutoResolve();
+            } else {
+                // CPU is leading or Auctioneer
+                clearAutoResolveTimer();
+                bidBtn.disabled = false;
+                bidBtn.style.opacity = 1;
+                bidBtn.style.cursor = 'pointer';
+                
+                const nextBidAmt = data.next_bid_amount ? data.next_bid_amount.toFixed(2) : (data.current_bid + 0.2).toFixed(2);
+                bidBtn.innerHTML = `BID <span id="next-bid-amount">₹ ${nextBidAmt} Cr</span>`;
+                
+                passBtn.disabled = false;
+                passBtn.style.opacity = 1;
+                passBtn.style.cursor = 'pointer';
+                passBtn.innerText = 'PASS';
+                passBtn.style.backgroundColor = ''; // Reset
+                passBtn.style.borderColor = '';
+                
+                statusText.classList.remove('is-hidden');
+                statusText.innerText = "Waiting for your move...";
+            }
+        }
+
+        function setMlText(id, text) {
+            const el = document.getElementById(id);
+            if (el) el.innerText = text;
+        }
+
+        function applyMlInsights(ml) {
+            if (!ml) return;
+            const recommendation = (ml.recommendation || '').toLowerCase();
+            const recoEl = document.getElementById('ml-reco');
+            const consoleEl = document.getElementById('ml-console');
+
+            setMlText('ml-win-prob', `${ml.win_probability}%`);
+            setMlText('ml-bid-band', `₹${ml.suggested_bid_low}-${ml.suggested_bid_high} Cr`);
+            setMlText('ml-overpay', `₹${ml.overpay_threshold} Cr`);
+            setMlText('ml-scarcity', `${ml.role_scarcity_index}`);
+            setMlText('ml-purse', `${ml.purse_pressure_score}`);
+            setMlText('ml-fit', `${ml.roster_fit_score}`);
+            setMlText('ml-replacement', `₹${ml.replacement_cost_forecast} Cr`);
+            setMlText('ml-perf', `${ml.performance_index}`);
+            if (recoEl) recoEl.innerText = ml.recommendation;
+            setMlText('ml-reasons', (ml.reason_codes || []).join(' | ') || 'No reason codes available.');
+            if (!recoEl || !consoleEl) return;
+            recoEl.classList.remove('ml-risk-low', 'ml-risk-mid', 'ml-risk-high');
+            consoleEl.classList.remove('ml-state-low', 'ml-state-mid', 'ml-state-high');
+
+            if (recommendation === 'wait' || recommendation === 'cautious') {
+                recoEl.classList.add('ml-risk-high');
+                consoleEl.classList.add('ml-state-high');
+            } else if ((ml.purse_pressure_score || 0) >= 65 || (ml.win_probability || 0) < 45) {
+                recoEl.classList.add('ml-risk-mid');
+                consoleEl.classList.add('ml-state-mid');
+            } else {
+                recoEl.classList.add('ml-risk-low');
+                consoleEl.classList.add('ml-state-low');
+            }
+
+            const currentBidText = document.getElementById('current-bid-amount').innerText || '';
+            const currentBid = parseFloat(currentBidText.replace(/[^\d.]/g, '')) || 0;
+            const overpayLine = Number(ml.overpay_threshold || 0);
+            const warningEl = document.getElementById('ml-overpay-warning');
+            if (currentBid > overpayLine && overpayLine > 0) {
+                warningEl.style.display = 'block';
+            } else {
+                warningEl.style.display = 'none';
+            }
+        }
+
+        function refreshMlInsights() {
+            fetch('/simulation/ml_insights')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        applyMlInsights(data.ml_insights);
+                    }
+                })
+                .catch(() => {});
+        }
+
+        refreshMlInsights();
+
+        // Auto-refresh logic for CPU moves could go here, 
+        // but for simplicity we'll trigger CPU move after user action or via a loop?
+        // Actually, let's make the /bid endpoint trigger a CPU response automatically if needed.
+    </script>
+</body>
+</html>
